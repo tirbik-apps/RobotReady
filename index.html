@@ -3,18 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="frame-src 'self'">
 <title>RobotReady: check your ESP32 robot before you switch it on</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml"><meta name="theme-color" content="#0e3a30">
-<meta name="description" content="Free page that checks power, battery, motors, wires and pins of an ESP32 robot together. English and Bangla. Works offline, no account.">
+<meta name="description" content="Free page that checks power, battery, motors, wires and pins of an ESP32 robot together. English and Bangla. Runs Arduino programs on a pretend board. Works offline, no account.">
 <style>
-:root{color-scheme:light dark;--bench:#e9eeec;--sheet:#fff;--ink:#12241f;--soft:#4b615a;--line:#d3ddd8;--edge:#7f948c;--red:#b3261e;--amber:#855400;--ok:#17663f;--key:#0f5a46;--keyhi:#0b4636;--field:#fff;--tint:#f0f5f2;--strip:#e3eae6;--mark:#12241f;--mat:#0e3a30}
-@media(prefers-color-scheme:dark){:root{--bench:#0c1512;--sheet:#14211d;--ink:#e6efeb;--soft:#a3b8b0;--line:#2a3b35;--edge:#6d857c;--red:#ff9c93;--amber:#f0bb5a;--ok:#7fd6a5;--key:#1c7a60;--keyhi:#23906f;--field:#0f1a17;--tint:#1b2b26;--strip:#22332d;--mark:#e6efeb;--mat:#0f2f27}}
+:root{color-scheme:light dark;--bench:#e9eeec;--sheet:#fff;--ink:#12241f;--soft:#4b615a;--line:#d3ddd8;--edge:#7f948c;--red:#b3261e;--amber:#855400;--ok:#17663f;--key:#0f5a46;--keyhi:#0b4636;--field:#fff;--tint:#f0f5f2;--strip:#e3eae6;--mark:#12241f;--mat:#0e3a30;--floor:#14493d;--medge:#8fb3a7;--mhi:#1a4d40;--mdeep:#0b2e26;--msoft:#c5dbd3}
+@media(prefers-color-scheme:dark){:root{--bench:#0c1512;--sheet:#14211d;--ink:#e6efeb;--soft:#a3b8b0;--line:#2a3b35;--edge:#6d857c;--red:#ff9c93;--amber:#f0bb5a;--ok:#7fd6a5;--key:#1c7a60;--keyhi:#23906f;--field:#0f1a17;--tint:#1b2b26;--strip:#22332d;--mark:#e6efeb;--mat:#0f2f27;--floor:#143f34}}
+/* themes the visitor can choose; without a choice the page follows the computer's light or dark setting */
+[data-theme=night]{color-scheme:dark;--bench:#13141f;--sheet:#1c1e2d;--ink:#e9e9f4;--soft:#a9abc4;--line:#31344a;--edge:#767a9b;--red:#ff9c93;--amber:#f0bb5a;--ok:#7fd6a5;--key:#5a55c9;--keyhi:#6d68dc;--field:#161825;--tint:#282b3f;--strip:#2c2f45;--mark:#e9e9f4;--mat:#1a1b2c;--floor:#25273f;--medge:#8f93bd;--mhi:#34375a;--mdeep:#12131f;--msoft:#c3c5df}
+[data-theme=blueprint]{color-scheme:light;--bench:#dfe8f2;--sheet:#fbfdff;--ink:#0f2747;--soft:#47607f;--line:#c6d5e6;--edge:#7690b0;--red:#b3261e;--amber:#855400;--ok:#17663f;--key:#1d5296;--keyhi:#16427b;--field:#fff;--tint:#e9f0f8;--strip:#d9e4f0;--mark:#0f2747;--mat:#153e75;--floor:#1c4d8d;--medge:#9dbde4;--mhi:#25589c;--mdeep:#0f3160;--msoft:#cfe0f5}
+[data-theme=workshop]{color-scheme:light;--bench:#e6dfd6;--sheet:#fdfbf8;--ink:#2d2018;--soft:#6a564a;--line:#ddd1c4;--edge:#98826f;--red:#a8221a;--amber:#7d4d00;--ok:#2c6135;--key:#7a4a21;--keyhi:#633a17;--field:#fff;--tint:#f2ebe3;--strip:#e8ddd0;--mark:#2d2018;--mat:#4a2f1d;--floor:#8a5f3c;--medge:#d0ab8a;--mhi:#6a4730;--mdeep:#382214;--msoft:#ecd9c7}
+[data-theme=toto]{color-scheme:light;--bench:#e3f2ec;--sheet:#fff;--ink:#22304a;--soft:#53627e;--line:#cfe3dc;--edge:#7d93a8;--red:#b3261e;--amber:#855400;--ok:#17663f;--key:#27705f;--keyhi:#1d5b4c;--field:#fff;--tint:#eef8f4;--strip:#dcefe7;--mark:#22304a;--mat:#2b3a5c;--floor:#6fae9b;--medge:#a9d9c9;--mhi:#3d5080;--mdeep:#1f2b47;--msoft:#d5ece4}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bench);color:var(--ink);font:16px/1.55 "Segoe UI","Noto Sans Bengali","Nirmala UI",system-ui,sans-serif}
 h1,h2,h3,.verdict,.tabs button,.bname{font-family:Bahnschrift,"DIN Alternate","Segoe UI","Noto Sans Bengali","Nirmala UI",system-ui,sans-serif}
 header,main,footer{max-width:1240px;margin:0 auto;padding:0 24px}
 header{display:flex;gap:14px;align-items:center;padding-top:18px;padding-bottom:16px}
-header img{width:44px;height:44px;flex:none}header div{flex:1;min-width:0}
+header img{width:44px;height:44px;flex:none}header>div:first-of-type{flex:1;min-width:0}
 h1{font-size:26px;line-height:1.1;margin:0;font-weight:700}
 header p{margin:3px 0 0;color:var(--soft)}
 /* the cutting mat with the robot on it */
@@ -23,20 +29,25 @@ header p{margin:3px 0 0;color:var(--soft)}
 .verdict{font-size:26px;line-height:1.2;font-weight:700;margin:0;display:flex;gap:12px;align-items:center}
 .verdict svg{flex:none;width:34px;height:34px}
 .v-stop{color:#ffaca4}.v-care,.v-todo{color:#ffd98a}.v-ok{color:#a6efc4}.v-none{color:#eef6f2}
-.head .btns{margin:0}.head button{background:transparent;color:#eef6f2;border-color:#8fb3a7}.head button:hover{background:#1a4d40;border-color:#eef6f2}
+.head .btns{margin:0}.head button{background:transparent;color:#eef6f2;border-color:var(--medge)}.head button:hover{background:var(--mhi);border-color:#eef6f2}
 #mat :focus-visible{outline-color:#ffd23f}
 #pic svg{display:block;max-width:100%}
-.pbox{fill:#174a3e;stroke:#7fa99b}.board{fill:#12181b;stroke:#4c5b60}
-#pic text{fill:currentColor;color:#eef6f2;font-size:13px}#pic .pname{font-weight:600}#pic .prole,#pic .ptag{color:#c5dbd3;font-size:12px}#pic .bname{font-size:15px;font-weight:700}#pic .gpio{font-size:12.5px}
-.cap{margin:16px 0 0;color:#c5dbd3;font-size:14px;max-width:80ch}
+.pbox{fill:var(--mhi);stroke:var(--medge)}.board{fill:#12181b;stroke:#4c5b60}
+#pic text{fill:currentColor;color:#eef6f2;font-size:13px}#pic .pname{font-weight:600}#pic .prole,#pic .ptag{color:var(--msoft);font-size:12px}#pic .bname{font-size:15px;font-weight:700}#pic .gpio{font-size:12.5px}
+.views{display:flex;flex-wrap:wrap;gap:8px;margin:-6px 0 14px}.views button{background:transparent;color:#eef6f2;border-color:var(--medge);min-width:44px}.views button:hover{background:var(--mhi)}.views button[aria-pressed=true]{background:#eef6f2;color:var(--mat)}.views span{flex:1}
+#pic.three{position:relative;height:clamp(340px,56vw,600px);overflow:hidden;border-radius:8px}
+.bench{width:100%;height:100%;display:block;cursor:grab;touch-action:pan-y}.bench:active{cursor:grabbing}
+.tags button{touch-action:pan-y;position:absolute;left:0;top:0;min-height:28px;padding:2px 9px;font-size:13px;line-height:1.3;white-space:nowrap;background:color-mix(in srgb,var(--mdeep) 84%,transparent);color:#eef6f2;border-color:var(--medge);border-radius:14px}.tags button:hover{background:var(--mhi)}.tags button.dot{min-height:0;width:24px;height:24px;padding:0;font-size:0;background:var(--medge);border:7px solid var(--mat);border-radius:50%}.tags button.dot:hover{background:#ffd23f}.tags button[aria-pressed=true]{background:#ffd23f;color:#12241f;border-color:#ffd23f;z-index:2}
+#tell:empty{display:none}#tell{margin-top:14px;padding:14px 16px;border:1px solid var(--medge);border-radius:8px;background:var(--mdeep)}#tell b{font-size:17px}#tell p{margin:4px 0 0}#tell a{color:#ffd98a}
+.cap{margin:16px 0 0;color:var(--msoft);font-size:14px;max-width:80ch}
 .two{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:24px;align-items:start;margin-top:24px}
 .sheet{background:var(--sheet);padding:26px;border-radius:10px;border:1px solid var(--line)}
 h2{font-size:20px;line-height:1.3;margin:30px 0 12px}h2:first-child{margin-top:0}
 label{display:block;margin:14px 0 5px;font-weight:600}
 label.in{display:flex;gap:10px;align-items:center;font-weight:400;min-height:44px}
 input[type=checkbox]{width:20px;height:20px;accent-color:var(--key);flex:none;margin:0}
-select,input[type=number],input[type=text],button{font:inherit;color:inherit;min-height:44px;border:1px solid var(--edge);border-radius:6px;background:var(--field);padding:8px 12px}
-select,input[type=text]{width:100%}
+select,input[type=number],input[type=text],input[type=search],button{font:inherit;color:inherit;min-height:44px;border:1px solid var(--edge);border-radius:6px;background:var(--field);padding:8px 12px}
+select,input[type=text],input[type=search]{width:100%}
 button{cursor:pointer;font-weight:600}button:hover{background:var(--tint);border-color:var(--ink)}
 button:disabled{opacity:.45;cursor:default}
 button.main{background:var(--key);border-color:var(--key);color:#fff}button.main:hover{background:var(--keyhi)}
@@ -68,23 +79,46 @@ pre{font:14px/1.55 Consolas,ui-monospace,monospace;background:#101f1b;color:#e2e
 .note{padding:14px 0 10px;border-top:1px solid var(--line)}
 .note b{display:block}.note.stop b{color:var(--red)}.note.care b,.note.todo b{color:var(--amber)}.note p{margin:3px 0 0}
 .note.ticked b,.note.ticked p{color:var(--soft)}
+#out a{color:var(--key)}@media(prefers-color-scheme:dark){:root:not([data-theme]) #out a{color:#8fd8bd}}[data-theme=night] #out a{color:#a9a5ff}.src{padding-left:20px;margin:0}.src li{margin:4px 0}
 ol{padding-left:26px;margin:0}ol li{margin:12px 0;padding-left:4px}
+/* the big shelf of parts */
+.kinds{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.kinds button{min-height:44px;padding:6px 12px;font-weight:400}.kinds [aria-pressed=true]{background:var(--ink);color:var(--sheet);border-color:var(--ink)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px;max-height:460px;overflow-y:auto}.cards:not(:empty){margin:10px 0 14px}
+.card{display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:8px;padding:10px 8px;font-size:14px;line-height:1.25;overflow-wrap:anywhere}.card img{max-width:100%;height:72px;object-fit:contain}.card small{display:block;color:var(--soft);font-weight:400;margin-top:3px}#morehits,.cards .none{grid-column:1/-1}
+.pinbox .about{display:flex;gap:14px;align-items:center}.pinbox img{max-width:120px;max-height:90px}.wire select{padding:8px 6px;font-size:14px}
+.look{display:flex;gap:8px;flex:none}.look select{width:auto;max-width:150px}
+/* the program that runs on the page */
+.lab textarea{width:100%;font:14px/1.5 Consolas,ui-monospace,monospace;color:inherit;background:var(--field);border:1px solid var(--edge);border-radius:6px;padding:10px 12px;resize:vertical;tab-size:2}
+.lab .btns [aria-pressed=true]{background:var(--ink);color:var(--sheet);border-color:var(--ink)}
+.hint{color:var(--soft);font-size:14px}.state{font-weight:600;margin:14px 0 0}.state.go{color:var(--ok)}.bad{color:var(--red)}
+.oops{border-left:4px solid var(--red);padding:6px 12px;margin:10px 0}.oops p{margin:2px 0;font-family:Consolas,ui-monospace,monospace;font-size:14px;overflow-wrap:anywhere}
+.libs{list-style:none;padding:0;margin:8px 0}.libs:empty{display:none}.libs li{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin:4px 0;overflow-wrap:anywhere}#libex{max-width:100%;min-width:0;flex:1}
+.warns{padding-left:20px;margin:8px 0}.warns:empty{display:none}.warns li{color:var(--amber);margin:4px 0;overflow-wrap:anywhere}
+.unit{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;border-top:1px solid var(--line);padding:10px 0;min-height:44px}.unit>b{flex:1 1 150px}.val:empty{display:none}
+.slide{display:flex;gap:10px;align-items:center;flex:1 1 220px}.slide input{flex:1;min-width:90px;height:44px;accent-color:var(--key)}.slide b{min-width:76px;text-align:right}
+.hold{touch-action:none;user-select:none;-webkit-user-select:none}.hold.down{background:var(--key);color:#fff;border-color:var(--key)}
+.shot{width:256px;max-width:100%;border-radius:4px;image-rendering:pixelated}.lamps{display:flex;flex-wrap:wrap;gap:4px}.lamps i{width:20px;height:20px;border-radius:50%;border:1px solid var(--edge)}
+#site iframe{width:100%;height:340px;border:1px solid var(--edge);border-radius:6px;background:#fff}#monitor{height:180px;max-height:none;white-space:pre-wrap;overflow-wrap:anywhere}.send{display:flex;gap:10px;margin-top:10px}.file{display:flex;justify-content:space-between;align-items:center;margin:14px 0 6px}
+h3{font-size:16px;margin:20px 0 0}summary{cursor:pointer;padding:10px 0;font-weight:600}
+.pick{display:inline-flex;align-items:center;min-height:44px;border:1px solid var(--edge);border-radius:6px;padding:8px 12px;cursor:pointer;margin:0;position:relative}.pick input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}.pick:focus-within{outline:3px solid var(--key);outline-offset:2px}
+#join{margin-top:24px}#join textarea{width:100%;font:13px/1.4 Consolas,ui-monospace,monospace;color:inherit;background:var(--field);border:1px solid var(--edge);border-radius:6px;padding:10px;overflow-wrap:anywhere}
 footer{padding-top:28px;padding-bottom:48px;color:var(--soft)}footer p{max-width:80ch;margin:0}
-@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr);gap:16px;margin-top:16px}header,main,footer{padding-left:14px;padding-right:14px}.sheet{padding:18px}#mat{padding:18px 14px}.verdict{font-size:22px}header p{font-size:15px}.tabs button{padding:10px 9px}}
-@media print{:root{--ink:#000;--sheet:#fff;--soft:#333}body{background:#fff}#form,header button,.btns,.tabs,pre{display:none}.two{display:block}.sheet{padding:0;border:0}[role=tabpanel][hidden]{display:block}#mat{print-color-adjust:exact;break-inside:avoid}}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr);gap:16px;margin-top:16px}header,main,footer{padding-left:14px;padding-right:14px}.sheet{padding:18px}#mat{padding:18px 14px}.verdict{font-size:22px}header p{font-size:15px}header{flex-wrap:wrap}header div:first-of-type{flex:1 1 200px}.tabs button{padding:10px 9px}}
+@media print{:root{--ink:#000;--sheet:#fff;--soft:#333}body{background:#fff}#form,#join,.lab,header button,.btns,.tabs,pre{display:none}.two{display:block}.sheet{padding:0;border:0}[role=tabpanel][hidden]{display:block}#mat .views,#tell{display:none}#mat{print-color-adjust:exact;break-inside:avoid}}
 </style>
 </head>
 <body>
-<header><img src="icon.svg" alt="" width="44" height="44"><div><h1>RobotReady</h1><p id="sub"></p></div><button id="lang" type="button">বাংলা</button></header>
+<header><img src="icon.svg" alt="" width="44" height="44"><div><h1>RobotReady</h1><p id="sub"></p></div><div class="look"><select id="theme"></select><button id="lang" type="button">বাংলা</button></div></header>
 <main>
-<section id="mat"><div class="head" id="top"></div><div id="pic"></div><p class="cap" id="cap"></p></section>
+<section id="mat"><div class="head" id="top"></div><div class="views" id="views"></div><div id="pic"></div><div id="tell" role="status"></div><p class="cap" id="cap"></p></section>
 <div class="two">
 <section class="sheet" id="form"></section>
 <section class="sheet" id="out"></section>
 </div>
+<section class="sheet" id="join"></section>
 <p id="said" role="status" class="said"></p>
 </main>
-<footer><p id="foot"></p></footer>
-<script src="check.js"></script><script src="sketch.js"></script><script src="words.js"></script><script src="draw.js"></script><script src="page.js"></script>
+<footer><p id="skill"></p><p id="foot"></p><p id="credit" class="hint"></p></footer>
+<script src="parts.js"></script><script src="check.js"></script><script src="sketch.js"></script><script src="words.js"></script><script src="draw.js"></script><script src="bench3d.js"></script><script src="cpp.js"></script><script src="cc.js"></script><script src="arduino-libs.js"></script><script src="board.js"></script><script src="libs.js"></script><script src="visit.js"></script><script src="lab.js"></script><script src="join.js"></script><script src="page.js"></script>
 </body>
 </html>

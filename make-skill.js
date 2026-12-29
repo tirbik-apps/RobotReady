@@ -1,0 +1,13 @@
+// Packs the skill for AIs: node make-skill.js   writes robotready-skill.zip (the page's own rule files, a terminal program, SKILL.md)
+const fs = require('fs'), path = require('path'), zlib = require('zlib'), RR = require('./check.js');
+const FILES = ['check.js', 'parts.js', 'sketch.js', 'words.js', 'board.js', 'cc.js', 'cpp.js', 'arduino-libs.js', 'libs.js', 'libraries.txt', 'shelf.json', 'LICENSE'], text = f => fs.readFileSync(path.join(__dirname, f), 'utf8').replace(/\r\n/g, '\n');
+const files = () => { const own = Object.keys(RR.PARTS).filter(k => !RR.PARTS[k].shelf); return [['SKILL.md', text('skill/SKILL.md').replace('@POWER@', Object.entries(RR.POWER).map(([k, v]) => '`' + k + '` ' + v.name).join(', ')).replace('@PARTS@', own.map(k => '`' + k + '` ' + RR.PARTS[k].name).join(', '))], ['robotready.js', text('skill/robotready.js')]].concat(FILES.map(f => [f, text(f)])); };
+const TABLE = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? n >>> 1 ^ 0xedb88320 : n >>> 1; return n >>> 0; }), crc = b => { let c = 0xffffffff; for (const x of b) c = TABLE[(c ^ x) & 255] ^ c >>> 8; return (c ^ 0xffffffff) >>> 0; };
+function zip(list) {
+  const body = [], index = []; let at = 0;
+  for (const [name, t] of list) { const n = Buffer.from('robotready/' + name), raw = Buffer.from(t), d = zlib.deflateRawSync(raw, { level: 9 }), h = Buffer.alloc(26); h.writeUInt16LE(20, 0); h.writeUInt16LE(0x800, 2); h.writeUInt16LE(8, 4); h.writeUInt16LE(0x5c21, 8); h.writeUInt32LE(crc(raw), 10); h.writeUInt32LE(d.length, 14); h.writeUInt32LE(raw.length, 18); h.writeUInt16LE(n.length, 22);
+    const c = Buffer.alloc(14); c.writeUInt32LE(at, 10); index.push(Buffer.from('PK\x01\x02\x14\x00', 'latin1'), h, c, n); body.push(Buffer.from('PK\x03\x04', 'latin1'), h, n, d); at += 30 + n.length + d.length; }
+  const I = Buffer.concat(index), e = Buffer.alloc(22); e.write('PK\x05\x06', 'latin1'); e.writeUInt16LE(list.length, 8); e.writeUInt16LE(list.length, 10); e.writeUInt32LE(I.length, 12); e.writeUInt32LE(at, 16); return Buffer.concat([...body, I, e]);
+}
+function unzip(b) { const l = []; let o = 0; while (b.readUInt32LE(o) === 0x04034b50) { const z = b.readUInt32LE(o + 18), n = b.readUInt16LE(o + 26), s = o + 30 + n + b.readUInt16LE(o + 28); l.push([b.toString('utf8', o + 30, o + 30 + n), zlib.inflateRawSync(b.subarray(s, s + z)).toString()]); o = s + z; } return l; }
+module.exports = { files, unzip, zip }; if (require.main === module) { fs.writeFileSync(path.join(__dirname, 'robotready-skill.zip'), zip(files())); console.log('robotready-skill.zip', fs.statSync(path.join(__dirname, 'robotready-skill.zip')).size); }

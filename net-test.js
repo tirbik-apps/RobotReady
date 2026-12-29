@@ -1,0 +1,30 @@
+// node net-test.js [seed] : two people build together over bad networks. Everything stays on this computer: a relay of ours, and a road to it that misbehaves.
+const net = require('net'), assert = require('assert/strict'), J = require('./join.js'), broker = require('./tiny-broker.js'); let s = +process.argv[2] || 5; const rnd = n => (s = s * 48271 % 2147483647) % n, nap = ms => new Promise(d => setTimeout(d, ms));
+// how: 'ok' · 'refuse' · 'hang' takes the call and never answers · 'login' answers with a web page, as hotel Wi-Fi does · 'mute' lets the greeting through, then nothing more, and never hangs up
+//      wait: ms on the way · rate: bytes a second · life: hangs up after so many ms · most: a firewall that cuts at longer packets
+const road = (to, now) => new Promise(done => { const all = new Set(), port = +new URL(to).port; const srv = net.createServer(a => { const h = Object.assign({ how: 'ok' }, now), t0 = Date.now(); all.add(a); a.on('close', () => all.delete(a)); a.on('error', () => {}); if (h.how === 'refuse') return a.destroy(); if (h.how === 'hang') return void a.resume(); if (h.how === 'login') return void a.once('data', () => a.end('HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: 14\r\n\r\n<h1>Login</h1>')); const b = net.connect(port, '127.0.0.1'); b.on('error', () => {}); let past = 0;
+    const way = (x, y) => { let free = 0; x.on('data', d => { if (now.how === 'mute' || (h.how === 'mute1' && Date.now() - t0 > h.after)) return; past += d.length; if (h.most && d.length > h.most) return a.destroy(); const at = Math.max(Date.now() + (h.wait ? h.wait / 2 + rnd(h.wait) : 0), free) + (h.rate ? d.length / h.rate * 1000 : 0); free = at; if (at <= Date.now()) y.write(d); else setTimeout(() => { if (!y.destroyed) y.write(d); }, at - Date.now()); }); x.on('close', () => setTimeout(() => y.destroy(), h.wait || 0)); }; way(a, b); way(b, a); if (h.life) setTimeout(() => a.destroy(), h.life / 2 + rnd(h.life)); });
+  srv.listen(0, '127.0.0.1', () => done({ url: 'ws://127.0.0.1:' + srv.address().port + '/mqtt', set: h => { for (const k in now) delete now[k]; Object.assign(now, h); }, hang: () => { for (const x of all) x.destroy(); }, close: () => { for (const x of all) x.destroy(); srv.close(); } })); });
+// lines: for each of the two, how the way to each relay is. then: what happens in the middle
+async function meet(name, lines, { rough = 0, then, most = 25000, edits = 24, big = 60000 } = {}) {
+  const n = lines[0].length, B = []; for (let i = 0; i < n; i++) B.push(await broker({ rough, rnd: () => rnd(1000) / 1000 })); const R = [[], []]; for (const w of [0, 1]) for (let i = 0; i < n; i++) R[w].push(await road(B[i].url, Object.assign({}, lines[w][i])));
+  const k = crypto.getRandomValues(new Uint8Array(32)), st = [{ a: 1, b: 2, c: 3, p: '' }, { a: 7, b: 8, c: 9, p: 'mine' }], heard = [[], []], M = [0, 1].map(i => J.meet(k, !i, { read: () => st[i], write: x => Object.assign(st[i], x) }, w => heard[i].push(w), { hosts: R[i].map(r => r.url), every: 150, beat: 700, slow: 1500, again: 100 })), t0 = Date.now(), same = () => JSON.stringify(st[0]) === JSON.stringify(st[1]);
+  const until = async (f, what) => { while (!f()) { if (Date.now() - t0 > most) { M.forEach(m => m.end()); R.flat().forEach(r => r.close()); B.forEach(b => b.close()); throw Error(name + ' never: ' + what + ' ' + JSON.stringify(heard.map(h => h.slice(-6)))); } await nap(20); } };
+  await until(() => heard[0].includes('on') && heard[1].includes('on') && same(), 'together'); const t1 = Date.now() - t0; st[0].p = Array.from({ length: big / 8 }, () => rnd(1e8).toString(36)).join(' '); M[0].share();
+  for (let e = 0; e < edits; e++) { const i = rnd(2); st[i]['abc'[rnd(3)]] = rnd(1000); M[i].share(); if (e === edits / 2 && then) await then(R, B); await nap(rnd(60)); } const t2 = Date.now(); await until(() => same() && st[1].p.length > big / 9, 'the same'); const t3 = Date.now() - t2;
+  M.forEach(m => m.end()); await nap(350); R.flat().forEach(r => r.close()); B.forEach(b => b.close()); console.log(name.padEnd(46), 'together after', String(t1).padStart(5), 'ms, last change there after', t3, 'ms');
+}
+const ok = {}, no = { how: 'refuse' }, hang = { how: 'hang' }, login = { how: 'login' };
+(async () => {
+  await meet('good roads', [[ok, ok, ok], [ok, ok, ok]]);
+  await meet('only the last relay open for one', [[ok, ok, ok], [no, no, ok]]); await meet('only the last relay open for both', [[no, no, ok], [no, no, ok]]);
+  await meet('one relay hangs, one shows a login page', [[hang, login, ok], [login, hang, ok]]);
+  await meet('login page first, open later', [[login, login, login], [ok, ok, ok]], { then: null, most: 20000, before: 1 }).then(() => assert.fail('it met through a login page?'), e => assert(/never: together/.test(e.message), e.message)); console.log('all closed: says so'.padEnd(46), 'as expected');
+  await meet('far away (300 ms, jumpy)', [[{ wait: 300 }, { wait: 500 }, ok], [{ wait: 400 }, { wait: 300 }, { wait: 800 }]]); await meet('very slow line (8 kB a second)', [[{ rate: 8000, wait: 200 }], [ok]], { most: 60000 });
+  await meet('every third message lost', [[ok, ok], [ok, ok]], { rough: 33 }); await meet('cut every second or two', [[{ life: 1500 }, { life: 2200 }], [{ life: 1800 }, ok]], { most: 40000 });
+  await meet('a line that goes silent without hanging up', [[ok], [ok]], { then: async R => { R[1][0].set({ how: 'mute' }); await nap(400); R[1][0].set({}); } , most: 20000 });
+  await meet('dead for one connection, a new one works', [[{ how: 'mute1', after: 600 }], [ok]], { most: 30000, then: async R => { R[0][0].set({}); } });
+  await meet('all away in the middle, then back', [[ok, ok], [ok, ok]], { then: async R => { for (const r of R[0]) { r.set(no); r.hang(); } await nap(1500); for (const r of R[0]) r.set({}); } });
+  await meet('changes to another relay in the middle', [[ok, no], [ok, ok]], { then: async R => { R[0][1].set({}); R[0][0].set(no); R[0][0].hang(); } }); await meet('long packets are cut', [[{ most: 9000 }, ok], [ok, ok]], {});
+  console.log('ALL NETWORK TESTS PASSED');
+})().catch(e => { console.error(e); process.exit(1); });

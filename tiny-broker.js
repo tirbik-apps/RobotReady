@@ -1,0 +1,14 @@
+// A very small MQTT relay for the tests, so that they need no internet. rough: how many of 100 messages it loses.
+const http = require('http'), crypto = require('crypto');
+module.exports = ({ rough = 0, rnd = Math.random } = {}) => new Promise(done => {
+  const all = new Set(), seen = [], srv = http.createServer((q, r) => { r.writeHead(404); r.end(); });
+  srv.on('upgrade', (q, s) => {
+    s.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Protocol: mqtt\r\nSec-WebSocket-Accept: ' + crypto.createHash('sha1').update(q.headers['sec-websocket-key'] + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64') + '\r\n\r\n');
+    const me = { s, topics: new Set(), out(b) { const n = b.length, h = n < 126 ? Buffer.from([0x82, n]) : n < 65536 ? Buffer.from([0x82, 126, n >> 8, n & 255]) : Buffer.concat([Buffer.from([0x82, 127, 0, 0, 0, 0]), Buffer.from([n >>> 24, n >> 16 & 255, n >> 8 & 255, n & 255])]); if (!s.destroyed) s.write(Buffer.concat([h, b])); } }; all.add(me); let buf = Buffer.alloc(0), mq = Buffer.alloc(0);
+    s.on('error', () => {}); s.on('close', () => all.delete(me));
+    s.on('data', d => { buf = Buffer.concat([buf, d]); for (;;) { if (buf.length < 6) return; let n = buf[1] & 127, o = 2; if (n === 126) { n = buf.readUInt16BE(2); o = 4; } else if (n === 127) { if (buf.length < 14) return; n = buf.readUInt32BE(6); o = 10; } if (buf.length < o + 4 + n) return; const mask = buf.subarray(o, o + 4), b = Buffer.from(buf.subarray(o + 4, o + 4 + n)); for (let i = 0; i < n; i++) b[i] ^= mask[i & 3]; const op = buf[0] & 15; buf = buf.subarray(o + 4 + n); if (op === 8) { s.end(Buffer.from([0x88, 0])); return; } if (op > 2) continue; mq = Buffer.concat([mq, b]); take(); } });
+    function take() { for (;;) { let n = 0, m = 1, i = 1; for (;; i++) { if (i >= mq.length) return; n += (mq[i] & 127) * m; m *= 128; if (!(mq[i] & 128)) break; } if (mq.length < i + 1 + n) return; const whole = mq.subarray(0, i + 1 + n), p = whole.subarray(i + 1), k = whole[0] >> 4; mq = mq.subarray(i + 1 + n);
+      if (k === 1) me.out(Buffer.from([0x20, 2, 0, 0])); else if (k === 8) { me.topics.add(p.subarray(4, 4 + p.readUInt16BE(2)).toString()); me.out(Buffer.from([0x90, 3, p[0], p[1], 0])); } else if (k === 12) me.out(Buffer.from([0xd0, 0])); else if (k === 3) { const t = p.subarray(2, 2 + p.readUInt16BE(0)).toString(); seen.push([t, Buffer.from(p.subarray(2 + t.length))]); if (seen.length > 500) seen.shift(); if (rnd() * 100 < rough) continue; for (const x of all) if (x.topics.has(t)) x.out(Buffer.from(whole)); } else if (k === 14) s.end(); } }
+  });
+  srv.listen(0, '127.0.0.1', () => done({ url: 'ws://127.0.0.1:' + srv.address().port + '/mqtt', seen, count: () => all.size, cut: () => { for (const x of all) x.s.destroy(); }, close: () => { for (const x of all) x.s.destroy(); srv.close(); } }));
+});

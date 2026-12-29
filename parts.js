@@ -1,0 +1,66 @@
+// More parts. Each line: what the check, the wiring list, the 3D picture, the test program and the pretend board need to know.
+// ma [resting, usual, worst] at 5 V side; v: '5', '3', 'm' (hangs on a motor driver) or '' (fed by its own signal wire);
+// pins: o output, i input, a analog, d/c the shared I2C wires; tie: wires that always go to the same place; mark: the word
+// printed on the part; size in mm, 'x' = from a sheet; from: m maker, t measured, s shop, g careful guess, then the page.
+(function (root) {
+  'use strict';
+  const ti = p => 'https://www.ti.com/lit/ds/symlink/' + p + '.pdf', ada = p => 'https://cdn-shop.adafruit.com/datasheets/' + p + '.pdf', learn = p => 'https://learn.adafruit.com/' + p, I = { sda: 'd', scl: 'c' };
+  const MORE = {
+    // moves
+    mg90: { name: 'MG90S metal gear servo', group: 0, v: '5', pwm: 1, ma: [10, 250, 800], pins: { signal: 'o' }, motor: 1, sim: 'servo', size: [22.8, 12.2, 28.5], from: ['g', ''] },
+    fs90r: { name: 'FS90R turning servo (wheel)', group: 0, v: '5', pwm: 1, ma: [6, 110, 800], pins: { signal: 'o' }, motor: 1, sim: 'spin', size: [23.2, 12.5, 22], from: ['m', 'https://www.pololu.com/file/0J1435/FS90R_specs.pdf'] },
+    stepper: { name: '28BYJ-48 stepper with ULN2003 board', group: 0, v: '5', ma: [0, 200, 215], pins: { in1: 'o', in2: 'o', in3: 'o', in4: 'o' }, motor: 1, sim: 'step4', size: [35, 58, 19], from: ['m', 'https://components101.com/sites/default/files/component_datasheet/28byj48-step-motor-datasheet.pdf'] },
+    n20: { name: 'N20 gear motor', group: 0, v: 'm', ma: [0, 120, 700], pins: {}, motor: 1, needsDriver: 1, sim: 'none', size: [34, 12, 10], from: ['g', ''] },
+    drv8833: { name: 'DRV8833 motor driver (2 motors)', group: 0, v: 's', pwm: 4, ma: [0, 2, 3], pins: { in1: 'o', in2: 'o', in3: 'o', in4: 'o' }, driver: 2, most: 1500, mark: { '+': 'VCC' }, tie: [['EEP', '3V3', 'plus']], sim: 'bridge2', size: [18.5, 16, 3], from: ['m', ti('drv8833')] },
+    l9110: { name: 'L9110S motor driver (2 motors)', group: 0, v: 's', pwm: 4, ma: [0, 1, 2], pins: { a1: 'o', a2: 'o', b1: 'o', b2: 'o' }, driver: 2, most: 800, mark: { '+': 'VCC', a1: 'A-1A', a2: 'A-1B', b1: 'B-1A', b2: 'B-1B' }, sim: 'bridge2', size: [29, 23, 12], from: ['m', 'https://www.elecrow.com/download/datasheet-l9110.pdf'] },
+    pca9685: { name: 'PCA9685 board for 16 servos (I2C)', group: 0, v: '3', addr: '0x40', ma: [6, 6, 10], pins: I, tie: [['V+', 'S+', 'plus']], sim: 'servos', size: [62, 25.5, 12], from: ['m', ada('PCA9685')] },
+    sg90x: { name: 'SG90 servo on the PCA9685', group: 0, v: 'p', ma: [10, 250, 750], pins: {}, motor: 1, sim: 'none', size: [23, 12, 26, 'x'], from: ['t', 'https://protosupplies.com/product/servo-motor-micro-sg90/'] },
+    // senses
+    vl53l1x: { name: 'VL53L1X distance sensor, 4 m (I2C)', group: 1, v: '3', addr: '0x29', ma: [1, 18, 40], pins: I, sim: 'range', size: [25, 13, 3], from: ['m', 'https://www.st.com/resource/en/datasheet/vl53l1x.pdf'] },
+    irobst: { name: 'Infrared obstacle sensor', group: 1, v: '3', ma: [20, 25, 45], pins: { out: 'i' }, sim: 'sense', low: 1, size: [48, 14, 8], from: ['g', ''], say: 'Hold a hand before it: the word changes.' },
+    pir: { name: 'HC-SR501 movement sensor (PIR)', group: 1, v: '5', ma: [1, 1, 3], pins: { out: 'i' }, sim: 'sense', size: [32, 24, 25], from: ['s', learn('pir-passive-infrared-proximity-motion-sensor')], say: 'Wait one minute, then move: the word changes.' },
+    touch: { name: 'TTP223 touch button', group: 1, v: '3', ma: [1, 1, 8], pins: { sig: 'i' }, sim: 'sense', size: [15, 11, 2], from: ['m', 'https://files.seeedstudio.com/wiki/Grove-Touch_Sensor/res/TTP223.pdf'], say: 'Touch it: the word changes.' },
+    limit: { name: 'Limit switch', group: 1, v: '', ma: [0, 0, 1], pins: { no: 'i' }, tie: [['C', 'GND', 'ground']], sim: 'press', pull: 1, size: [20, 6.4, 10.3], from: ['g', ''], say: 'Press the lever: the word changes.' },
+    knob: { name: 'Turning knob KY-040', group: 1, v: '3', ma: [0, 1, 1], pins: { clk: 'i', dt: 'i', sw: 'i' }, mark: { '+': '+' }, sim: 'knob', pull: 1, size: [26, 19, 20], from: ['g', ''], say: 'Turn and press: the words change.' },
+    stick: { name: 'Joystick KY-023', group: 1, v: '3', ma: [1, 1, 1], pins: { x: 'a', y: 'a', sw: 'i' }, mark: { '+': '+5V', x: 'VRx', y: 'VRy' }, sim: 'stick', pull: 1, size: [34, 26, 32], from: ['g', ''], say: 'Move it: the two numbers follow, about 2000 in the middle.' },
+    pot: { name: 'Turning resistor (potentiometer)', group: 1, v: '3', ma: [1, 1, 1], pins: { out: 'a' }, mark: { '+': '1', out: '2 (middle)' }, sim: 'level', size: [17, 17, 20], from: ['g', ''], say: 'Turn it: the number goes from 0 to 4095.' },
+    light: { name: 'Light sensor board (LDR)', group: 1, v: '3', ma: [1, 1, 5], pins: { ao: 'a' }, sim: 'level', size: [32, 14, 8], from: ['g', ''], say: 'Cover it: the number changes.' },
+    soil: { name: 'Soil moisture sensor (capacitive)', group: 1, v: '3', ma: [5, 5, 6], pins: { aout: 'a' }, sim: 'level', size: [98, 23, 4], from: ['g', ''], say: 'Hold the blade in your hand: the number falls.' },
+    gas: { name: 'MQ-2 gas and smoke sensor', group: 1, v: '5', ma: [150, 165, 185], pins: { ao: 'a' }, fiveVoltOut: 1, sim: 'level', size: [32, 20, 22], from: ['m', 'https://www.pololu.com/file/0J309/MQ2.pdf'], say: 'It must warm up. Then the number stays quiet in clean air.' },
+    dht11: { name: 'DHT11 warmth and moisture', group: 1, v: '3', ma: [1, 1, 3], pins: { data: 'i' }, sim: 'dht', dht: 11, size: [28, 12, 7], from: ['s', learn('dht')], say: 'Two sensible numbers. Breathe on it: they rise.' },
+    dht22: { name: 'DHT22 warmth and moisture', group: 1, v: '3', ma: [1, 1, 2], pins: { data: 'i' }, sim: 'dht', dht: 22, size: [38, 15, 9], from: ['m', ada('Digital%20humidity%20and%20temperature%20sensor%20AM2302')], say: 'Two sensible numbers. Breathe on it: they rise.' },
+    bme280: { name: 'BME280 air sensor (I2C)', group: 1, v: '3', addr: '0x76', ma: [1, 1, 1], pins: I, sim: 'climate', id: [0xd0, 0x60], size: [15, 12, 3], from: ['g', ''] },
+    sht31: { name: 'SHT31 warmth and moisture (I2C)', group: 1, v: '3', addr: '0x44', ma: [1, 1, 2], pins: I, sim: 'climate', size: [18, 13, 3], from: ['m', 'https://cdn-shop.adafruit.com/product-files/2857/Sensirion_Humidity_SHT3x_Datasheet_digital-767294.pdf'] },
+    aht20: { name: 'AHT20 warmth and moisture (I2C)', group: 1, v: '3', addr: '0x38', ma: [1, 1, 1], pins: I, sim: 'climate', size: [25, 18, 5], from: ['g', ''] },
+    bh1750: { name: 'BH1750 light meter (I2C)', group: 1, v: '3', addr: '0x23', ma: [1, 1, 1], pins: I, sim: 'light', size: [19, 14, 3], from: ['g', ''] },
+    mlx90614: { name: 'MLX90614 warmth from afar (I2C)', group: 1, v: '3', addr: '0x5A', ma: [1, 1, 2], pins: I, sim: 'climate', size: [17, 11, 6], from: ['m', 'https://www.sparkfun.com/datasheets/Sensors/Temperature/SEN-09570-datasheet-3901090614M005.pdf'] },
+    tcs34725: { name: 'TCS34725 colour sensor (I2C)', group: 1, v: '3', addr: '0x29', ma: [1, 20, 25], pins: I, sim: 'bare', id: [0x92, 0x44], size: [20, 20, 3], from: ['g', ''] },
+    apds9960: { name: 'APDS9960 hand signs and colour (I2C)', group: 1, v: '3', addr: '0x39', ma: [1, 3, 100], pins: I, sim: 'bare', id: [0x92, 0xab], size: [16, 14, 3], from: ['m', 'https://cdn.sparkfun.com/datasheets/Sensors/Proximity/apds9960.pdf'] },
+    lsm6dsox: { name: 'LSM6DSOX tilt and turn (I2C)', group: 1, v: '3', addr: '0x6A', ma: [1, 1, 1], pins: I, sim: 'bare', id: [0x0f, 0x6c], size: [25, 18, 5], from: ['m', 'https://www.st.com/resource/en/datasheet/lsm6dsox.pdf'] },
+    mpr121: { name: 'MPR121 twelve touch fields (I2C)', group: 1, v: '3', addr: '0x5A', ma: [1, 1, 1], pins: I, sim: 'bare', size: [30, 20, 3], from: ['m', ada('MPR121')] },
+    max30102: { name: 'MAX30102 pulse sensor, finger (I2C)', group: 1, v: '3', addr: '0x57', ma: [1, 3, 50], pins: I, sim: 'pulse', id: [0xff, 0x15], size: [14, 14, 3], from: ['g', ''] },
+    gsr: { name: 'Skin sensor for two fingers (Grove GSR)', group: 1, v: '3', ma: [1, 3, 6], pins: { sig: 'a' }, mark: { sig: 'SIG' }, sim: 'skin', size: [40, 20, 8], from: ['g', ''], say: 'Put the two finger bands on: the number falls.' },
+    hx711: { name: 'HX711 scale (load cell)', group: 1, v: '3', ma: [2, 2, 8], pins: { dt: 'i', sck: 'o' }, sim: 'scale', size: [34, 21, 4], from: ['m', 'https://cdn.sparkfun.com/datasheets/Sensors/ForceFlex/hx711_english.pdf'], say: 'Press on the load cell: the number changes.' },
+    irrx: { name: 'Infrared receiver for a remote', group: 1, v: '3', ma: [1, 1, 1], pins: { out: 'i' }, sim: 'sense', low: 1, size: [6, 7, 9], from: ['m', 'https://www.vishay.com/docs/82491/tsop382.pdf'], say: 'Press keys on a remote close to it: now and then the word changes.' },
+    gps: { name: 'NEO-6M GPS', group: 1, v: '3', ma: [39, 47, 67], pins: { tx: 'i', rx: 'o' }, sim: 'gps', size: [36, 26, 4], from: ['m', 'https://content.u-blox.com/sites/default/files/products/documents/NEO-6_DataSheet_%28GPS.G6-HW-09005%29.pdf'], say: 'Lines that begin with $GP. A place is found only under open sky, after some minutes.' },
+    ina219: { name: 'INA219 current meter (I2C)', group: 1, v: '3', addr: '0x40', ma: [1, 1, 1], pins: I, sim: 'bare', size: [26, 22, 12], from: ['m', ti('ina219')] },
+    ads1115: { name: 'ADS1115 four more analog pins (I2C)', group: 1, v: '3', addr: '0x48', ma: [1, 1, 1], pins: I, sim: 'bare', size: [28, 17, 3], from: ['m', ti('ads1115')] },
+    // hears
+    ics43434: { name: 'ICS-43434 microphone (I2S)', group: 1, v: '3', ma: [1, 1, 2], pins: { sck: 'o', ws: 'o', sd: 'i' }, mark: { '+': '3V', sck: 'BCLK', ws: 'LRCL', sd: 'DOUT' }, tie: [['SEL', 'GND', 'ground']], i2s: 1, sim: 'mic', size: [17, 13, 3], from: ['s', 'https://www.adafruit.com/product/6049'] },
+    max9814: { name: 'MAX9814 microphone that sets its own loudness', group: 1, v: '3', ma: [3, 3, 6], pins: { out: 'a' }, mark: { '+': 'Vdd' }, sim: 'amic', size: [26, 14, 7], from: ['m', ada('MAX9814')], say: 'Speak: the number must jump.' },
+    vox: { name: 'Voice command sensor DF2301Q (I2C)', group: 1, v: '5', addr: '0x64', ma: [30, 100, 370], pins: I, mark: { sda: 'D/T', scl: 'C/R' }, sim: 'words', size: [49, 32, 11, 'x'], from: ['s', 'https://wiki.dfrobot.com/sen0539-en/'] },
+    ld2410: { name: 'LD2410C radar: is somebody there', group: 1, v: '5', ma: [70, 79, 200], pins: { out: 'i' }, mark: { '+': 'VCC' }, sim: 'sense', size: [22, 16, 4], from: ['s', 'https://openelab.io/blogs/learn/how-to-use-the-hlk-ld2410c'], say: 'Sit still before it: it says yes, even when you do not move.' },
+    // shows, counts
+    sh1106: { name: 'OLED screen 1.3 inch SH1106 (I2C)', group: 2, v: '3', addr: '0x3C', ma: [10, 25, 45], pins: I, sim: 'screen2', size: [35.4, 33.5, 4], from: ['g', ''] },
+tft13: { name: 'Colour screen 1.3 inch ST7789, 240 x 240', group: 2, v: '3', ma: [1, 45, 60], pins: { sck: 'o', mosi: 'o', rst: 'o', dc: 'o', cs: 'o' }, mark: { sck: 'SCL', mosi: 'SDA', rst: 'RES' }, tie: [['BLK', '3V3', 'plus']], sim: 'tft', chip: 'st7789', px: [240, 240], size: [28, 39, 4], from: ['g', ''], say: 'It turns red, green and blue.' },
+    tft18: { name: 'Colour screen 1.8 inch ST7735, 128 x 160', group: 2, v: '3', ma: [1, 50, 70], pins: { sck: 'o', mosi: 'o', rst: 'o', dc: 'o', cs: 'o' }, mark: { sck: 'SCK', mosi: 'SDA', rst: 'RES', dc: 'A0' }, tie: [['LED', '3V3', 'plus']], sim: 'tft', chip: 'st7735', px: [128, 160], size: [35, 58, 6], from: ['g', ''], say: 'It turns red, green and blue.' },
+    tft24: { name: 'Colour screen 2.4 inch ILI9341, 240 x 320', group: 2, v: '3', ma: [1, 80, 120], pins: { sck: 'o', mosi: 'o', rst: 'o', dc: 'o', cs: 'o' }, mark: { mosi: 'SDI', rst: 'RESET' }, tie: [['LED', '3V3', 'plus']], sim: 'tft', chip: 'ili9341', px: [240, 320], size: [42, 77, 6], from: ['g', ''], say: 'It turns red, green and blue.' },
+    lcd: { name: 'LCD 16 x 2 letters (I2C)', group: 2, v: '5', addr: '0x27', ma: [3, 30, 105], pins: I, fiveVoltBus: 1, sim: 'lcd', size: [80, 36, 18, 'x'], from: ['m', ada('TC1602A-01T')] },
+    matrix: { name: 'LED field 8 x 8 (MAX7219)', group: 2, v: '5', ma: [8, 100, 330], pins: { din: 'o', cs: 'o', clk: 'o' }, fiveVoltIn: 1, sim: 'matrix', size: [32, 32, 15], from: ['m', ada('MAX7219')], say: 'A line of light walks over the field.' },
+    lamp: { name: 'LED with its resistor', group: 2, v: '', ma: [0, 6, 15], pins: { led: 'o' }, mark: { led: 'long leg' }, tie: [['short leg', 'GND', 'ground']], sim: 'switch', size: [5, 5, 9], from: ['g', ''], say: 'On for a second, off for a second.' },
+    rgb: { name: 'Three-colour LED board', group: 2, v: '', pwm: 3, ma: [0, 12, 30], pins: { r: 'o', g: 'o', b: 'o' }, tie: [['−', 'GND', 'ground']], sim: 'rgb', size: [19, 15, 9], from: ['g', ''], say: 'Red, green, blue, one after the other.' },
+    clock: { name: 'DS3231 clock with battery (I2C)', group: 2, v: '3', addr: '0x68', ma: [1, 3, 5], pins: I, sim: 'clock', size: [38, 22, 14], from: ['g', ''] },
+    mcp23017: { name: 'MCP23017 sixteen more pins (I2C)', group: 2, v: '3', addr: '0x20', ma: [1, 1, 1], pins: I, sim: 'bare', size: [38, 18, 3], from: ['m', 'https://ww1.microchip.com/downloads/en/devicedoc/20001952c.pdf'] },
+  };
+  if (typeof module !== 'undefined') module.exports = MORE; else root.MORE = MORE;
+})(this);
