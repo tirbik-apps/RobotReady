@@ -36,6 +36,7 @@ input[type=text]{font:inherit;min-height:44px;width:100%;border:1px solid var(--
 table{width:100%;border-collapse:collapse;font-size:16px}th,td{text-align:left;padding:7px 8px 7px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 .dot{display:inline-block;width:18px;height:6px;margin-right:8px;vertical-align:middle;background:#d9a300}.dot.plus{background:#c5423a}.dot.ground{background:#17302b}
 details summary{cursor:pointer;min-height:44px;display:flex;align-items:center}pre{font:14px/1.5 Consolas,ui-monospace,monospace;background:#17302b;color:#eaf2ee;padding:14px;overflow:auto;max-height:420px;border-radius:4px}
+.said{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
 /* the current strip: what the robot pulls against what the supply gives */
 .strip{position:relative;height:46px;background:#e3eae6;margin:8px 0 6px;border-radius:2px}
 .strip i{position:absolute;left:0;top:0;bottom:0}
@@ -58,7 +59,8 @@ footer{padding-top:24px;padding-bottom:48px;color:var(--soft);max-width:1120px}f
 <header><div><h1 id="t">RobotReady</h1><p id="sub"></p></div><button id="lang" type="button">বাংলা</button></header>
 <main>
 <section class="sheet" id="form"></section>
-<section class="sheet" id="out" aria-live="polite"></section>
+<section class="sheet" id="out"></section>
+<p id="said" role="status" class="said"></p>
 </main>
 <footer><p id="foot"></p></footer>
 <script src="check.js"></script><script src="sketch.js"></script><script src="words.js"></script><script src="page.js"></script>

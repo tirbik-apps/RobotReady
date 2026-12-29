@@ -29,6 +29,13 @@ const { chromium } = require(process.env.PW || 'playwright-core'), assert = requ
     await p.selectOption('#add', 'own'); await p.locator('.own input[type=text]').fill('<b>Pump</b>'); await p.locator('.own input[type=text]').press('Tab');
     assert.equal(await p.locator('.row b, .wire b').filter({ hasText: 'Pump' }).count(), 0); assert.equal(await v(), 'todo');
     assert.equal(await p.locator('#save').count(), 0); await p.click('#auto'); assert.equal(await p.locator('#save').count(), 1);
+    // fast hands: type a pin and go straight on with Tab, another field or a button
+    const ids = await p.evaluate(() => [...document.querySelectorAll('.wire input')].map(e => e.id)), box = s => p.locator(s).boundingBox().then(b => [b.x + b.width / 2, b.y + b.height / 2]), f = i => '[id="' + ids[i] + '"]', on = () => p.evaluate(() => document.activeElement.id), press = async s => { await p.locator(s).scrollIntoViewIfNeeded(); await p.mouse.click(...await box(s)); };
+    await press(f(0)); await p.keyboard.type('4'); await p.keyboard.press('Tab'); await p.waitForTimeout(50); assert.equal(await on(), ids[1]);
+    await p.keyboard.type('5'); await press(f(2)); await p.waitForTimeout(50); assert.equal(await on(), ids[2]); assert.equal(await p.inputValue(f(1)), '5');
+    await press('#clear'); await press(f(0)); await p.keyboard.type('4'); await press('#auto'); await p.waitForTimeout(50); assert.equal(await p.locator('.wire input').evaluateAll(l => l.filter(e => !e.value).length), 0); assert.equal(await p.inputValue(f(0)), '4');
+    await press('.own [id^=om]:nth-of-type(1) >> nth=0'); await p.keyboard.type('7'); await press('.own input[type=checkbox]'); await p.waitForTimeout(50); assert(await p.locator('.own input[type=checkbox]').isChecked()); await press('.own input[type=checkbox]'); await p.waitForTimeout(50);
+    assert.equal(await p.textContent('#said'), await p.textContent('#verdict'));
     // the link carries everything
     const q = await open(new URL(p.url()).hash.slice(1)); assert.equal(await q.locator('.wire').count(), await p.locator('.wire').count()); assert.equal(await q.locator('.own input[type=text]').inputValue(), '<b>Pump</b>');
     // broken and nasty links

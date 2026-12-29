@@ -39,6 +39,7 @@
       amp: 'void beep() {\n  static int16_t b[3200];  // 0.1 s, left and right\n  for (int i = 0; i < 1600; i++) b[2 * i] = b[2 * i + 1] = (i / 16) % 2 ? 1500 : -1500;\n  sound.write((uint8_t *)b, sizeof(b));\n}',
     };
     const L = ['// Made by RobotReady for ' + RR.BOARDS[d.board].name + '. Tests one part at a time.', '// Arduino IDE: choose your board, ESP32 core 3.1 or newer. Serial Monitor: 115200.', '// Change STEP, upload, look. Go on only when the step works. Moving parts come last.', '//'];
+    if (d.board !== 'esp32') L.splice(2, 0, '// Nothing in the Monitor? Tools > USB CDC On Boot > Enabled, then upload again.');
     steps.forEach((s, i) => L.push('//   ' + (i + 1) + '  ' + s.name + ': ' + s.say));
     L.push('', '#define STEP 1', '');
     if (need.has('i2c')) L.push('#include <Wire.h>');

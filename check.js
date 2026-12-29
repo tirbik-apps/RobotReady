@@ -6,7 +6,7 @@
   const BOARDS = {
     esp32: { name: 'ESP32 (WROOM, DevKit)', pins: [...range(0, 19), 21, 22, 23, 25, 26, 27, ...range(32, 39)], flash: range(6, 11), maybe: [16, 17], strap: [0, 2, 5, 12, 15], inOnly: range(34, 39), usb: [], uart: [1, 3], adc1: range(32, 39), adc2: [0, 2, 4, 12, 13, 14, 15, 25, 26, 27], good: [21, 22, 23, 19, 18, 25, 26, 27, 13, 14, 4, 32, 33], i2s: 2, pwm: 16 },
     s3: { name: 'ESP32-S3', pins: [...range(0, 21), ...range(26, 48)], flash: range(26, 32), maybe: range(33, 37), strap: [0, 3, 45, 46], inOnly: [], usb: [19, 20], uart: [43, 44], adc1: range(1, 10), adc2: range(11, 20), good: [8, 9, 4, 5, 6, 7, 15, 16, 17, 18, 10, 11, 12, 13, 14, 21, 38, 39, 40, 41, 42, 47, 48, 1, 2], i2s: 2, pwm: 8 },
-    c3: { name: 'ESP32-C3', pins: range(0, 21), flash: range(12, 17), maybe: [], strap: [2, 8, 9], inOnly: [], usb: [18, 19], uart: [20, 21], adc1: range(0, 4), adc2: [5], good: [4, 5, 6, 7, 10, 3, 1, 0], i2s: 1, pwm: 6 },
+    c3: { name: 'ESP32-C3', pins: range(0, 21), flash: range(12, 17), maybe: [], strap: [2, 8, 9], inOnly: [], usb: [18, 19], uart: [20, 21], feed: [11], adc1: range(0, 4), adc2: [5], good: [4, 5, 6, 7, 10, 3, 1, 0], i2s: 1, pwm: 6 },
   };
   // mA from the 5 V side: [resting, usual, worst moment]. Starting values, not promises:
   // sellers' sheets disagree (an SG90 is listed from 360 to 750 mA stalled), so the higher one is used.
@@ -130,6 +130,7 @@
       if (B.maybe.includes(pin)) say('care', 'psram', at);
       if (B.usb.includes(pin)) say('care', 'usbpin', at);
       if (B.uart.includes(pin)) say('care', 'uart', at);
+      if (B.feed && B.feed.includes(pin)) say('stop', 'feed', at);
     }
     const rank = { stop: 0, todo: 1, care: 2 };
     notes.sort((a, b) => rank[a.level] - rank[b.level]);

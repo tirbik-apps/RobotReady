@@ -30,6 +30,8 @@ assert(ids(mk({ board: 'c3', parts: [{ id: 'sg90', n: 7 }] })).includes('pwm'));
 const own = mk({ parts: [{ id: 'own', n: 1, name: '*/ #include "x"\n int bad;', ma: [1, 2, 3], out: 1, in: 1, motor: true }] }), oc = S.build(own).code;
 assert(!/^\s*(#include "x"|int bad)/m.test(oc)); assert(!oc.includes('*/'));
 assert.deepEqual(R.list(mk({ parts: [{ id: 'sonar', n: 1 }] })).filter(x => x.via).map(x => x.pin), ['ECHO']); // never straight to the pin
+assert(R.check(mk({ board: 'c3', parts: [{ id: 'button', n: 1 }], pins: { '0.0.pin': 11 } })).notes.some(n => n.id === 'feed'));
+for (const board of Object.keys(R.BOARDS)) assert.equal(/USB CDC/.test(S.build(mk({ board, parts: [{ id: 'button', n: 1 }] })).code), board !== 'esp32');
 // moving parts are tested last, and stand still before that
 const mv = S.build(mk({ parts: [{ id: 'sg90', n: 1 }, { id: 'tb6612', n: 1 }, { id: 'button', n: 1 }] })); assert.equal(mv.steps[0], 'Button'); assert.equal((mv.code.match(/, OUTPUT\); digitalWrite\(\d+, LOW\)/g) || []).length, 6);
 // 3000 made-up robots: the page's own choice of pins never makes a mistake

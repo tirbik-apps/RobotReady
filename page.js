@@ -9,7 +9,7 @@
     if (!x || typeof x !== 'object') return null;
     const out = { board: has(RR.BOARDS, x.board) ? x.board : 's3', power: has(RR.POWER, x.power) ? x.power : 'a2', power2: has(RR.POWER, x.power2) ? x.power2 : 'a2', motorsFrom: ['board', 'two'].includes(x.motorsFrom) ? x.motorsFrom : 'own', wifi: !!x.wifi, parts: [], pins: {} };
     const whole = (v, a, b) => Math.min(b, Math.max(a, Math.floor(+v) || 0));
-    for (const p of Array.isArray(x.parts) ? x.parts.slice(0, 24) : []) if (p && p.id === 'own') { if (out.parts.filter(q => q.id === 'own').length < 4) { const m = Array.isArray(p.ma) ? p.ma : [], a = whole(m[0], 0, 9999), b = Math.max(a, whole(m[1], 0, 9999)); out.parts.push({ id: 'own', n: whole(p.n, 1, 8), name: String(p.name || '').slice(0, 30), ma: [a, b, Math.max(b, whole(m[2], 0, 9999))], out: whole(p.out, 0, 6), in: whole(p.in, 0, 6), motor: !!p.motor }); } } else if (p && has(RR.PARTS, p.id) && !out.parts.some(q => q.id === p.id)) out.parts.push({ id: p.id, n: Math.min(60, Math.max(1, Math.floor(+p.n) || 1)) });
+    for (const p of Array.isArray(x.parts) ? x.parts.slice(0, 24) : []) if (p && p.id === 'own') { if (out.parts.filter(q => q.id === 'own').length < 4) { const m = Array.isArray(p.ma) ? p.ma : [], a = whole(m[0], 0, 9999), b = Math.max(a, whole(m[1], 0, 9999)); out.parts.push({ id: 'own', n: whole(p.n, 1, 8), name: (typeof p.name === 'string' ? p.name : '').slice(0, 30), ma: [a, b, Math.max(b, whole(m[2], 0, 9999))], out: whole(p.out, 0, 6), in: whole(p.in, 0, 6), motor: !!p.motor }); } } else if (p && has(RR.PARTS, p.id) && !out.parts.some(q => q.id === p.id)) out.parts.push({ id: p.id, n: whole(p.n, 1, p.id === 'led' ? 60 : 8) });
     for (const w of RR.wires(out)) { const v = x.pins && x.pins[w.key]; if (Number.isInteger(v) && v >= 0 && v <= 99) out.pins[w.key] = v; }
     return out;
   }
@@ -29,9 +29,8 @@
     for (const k in old) { const [p, u, r] = k.split('.'); if (+p !== i) d.pins[(+p > i ? p - 1 : p) + '.' + u + '.' + r] = old[k]; }
     d.parts = kept;
   }
-  function trim() { const live = new Set(RR.wires(d).map(w => w.key)); for (const k in d.pins) if (!live.has(k)) delete d.pins[k]; }
   function ownForm(p, i, t) {
-    const field = (id, label, value, set, more) => el('div', {}, el('label', { htmlFor: id }, label), el('input', Object.assign({ id, value, on: { change: e => { set(e.target.value); d = clean(d); trim(); draw(); } } }, more)));
+    const field = (id, label, value, set, more) => el('div', {}, el('label', { htmlFor: id }, label), el('input', Object.assign({ id, value, on: { change: e => { set(e.target.value); soon(); } } }, more)));
     const n = (id, label, value, set, max) => field(id, label, value, set, { type: 'number', min: 0, max, step: 1, inputMode: 'numeric' });
     return el('div', { className: 'own' }, field('on' + i, t.ownName, p.name, v => { p.name = v; }, { type: 'text', maxLength: 30 }),
       ...p.ma.map((m, k) => n('om' + i + k, t.ownMa[k], m, v => { p.ma[k] = v; }, 9999)), n('oo' + i, t.ownOut, p.out, v => { p.out = v; }, 6), n('oi' + i, t.ownIn, p.in, v => { p.in = v; }, 6),
@@ -64,12 +63,12 @@
       el('h2', {}, t.parts),
       ...[el('select', { id: 'add', 'aria-label': t.add, on: { change: e => { const v = e.target.value; if (v) { d.parts.push(v === 'own' ? { id: 'own', n: 1, name: '', ma: [0, 50, 100], out: 1, in: 0, motor: false } : { id: v, n: 1 }); draw(v === 'own' ? 'on' + (d.parts.length - 1) : 'add'); } } } }, el('option', { value: '' }, t.add + '…'), ...left.map(id => el('option', { value: id }, RR.PARTS[id].name)), ...(d.parts.filter(p => p.id === 'own').length < 4 ? [el('option', { value: 'own' }, t.ownPart)] : []))],
       ...(d.parts.length ? d.parts.flatMap((p, i) => [el('div', { className: 'row' }, el('span', {}, RR.part(p).name || t.ownPart),
-        el('span', { className: 'count' }, el('button', { type: 'button', id: 'm' + i, 'aria-label': RR.part(p).name + ': ' + t.less, disabled: p.n < 2, on: { click: () => { p.n--; trim(); draw('m' + i); } } }, '−'), el('b', {}, num(p.n)), el('button', { type: 'button', id: 'p' + i, 'aria-label': RR.part(p).name + ': ' + t.more, disabled: p.n >= (p.id === 'led' ? 60 : 8), on: { click: () => { p.n++; draw('p' + i); } } }, '+')),
-        el('button', { type: 'button', 'aria-label': RR.part(p).name + ': ' + t.take, on: { click: () => { remove(i); draw('add'); } } }, '×')), ...(p.id === 'own' ? [ownForm(p, i, t)] : [])]) : [el('p', { className: 'none' }, t.none)]),
+        el('span', { className: 'count' }, el('button', { type: 'button', id: 'm' + i, 'aria-label': (RR.part(p).name || t.ownPart) + ': ' + t.less, disabled: p.n < 2, on: { click: () => { p.n--; draw('m' + i); } } }, '−'), el('b', {}, num(p.n)), el('button', { type: 'button', id: 'p' + i, 'aria-label': (RR.part(p).name || t.ownPart) + ': ' + t.more, disabled: p.n >= (p.id === 'led' ? 60 : 8), on: { click: () => { p.n++; draw('p' + i); } } }, '+')),
+        el('button', { type: 'button', 'aria-label': (RR.part(p).name || t.ownPart) + ': ' + t.take, on: { click: () => { remove(i); draw('add'); } } }, '×')), ...(p.id === 'own' ? [ownForm(p, i, t)] : [])]) : [el('p', { className: 'none' }, t.none)]),
       el('h2', {}, t.wires),
       el('div', { className: 'btns' }, el('button', { type: 'button', id: 'auto', className: 'main', on: { click: () => { d.pins = RR.choose(d); for (const k in d.pins) if (d.pins[k] == null) delete d.pins[k]; draw('auto'); } } }, t.auto), el('button', { type: 'button', id: 'clear', on: { click: () => { d.pins = {}; draw('clear'); } } }, t.clear)),
       ...RR.wires(d).map(w => el('div', { className: 'wire ' + (bad[w.key] || '') }, el('label', { htmlFor: 'w' + w.key, style: 'margin:0;font-weight:400' }, wireName(w)),
-        el('input', { type: 'number', id: 'w' + w.key, min: 0, max: 48, step: 1, inputMode: 'numeric', placeholder: 'GPIO', value: d.pins[w.key] == null ? '' : d.pins[w.key], on: { change: e => { const v = e.target.value.trim(), n = Number(v); if (v === '' || !Number.isInteger(n) || n < 0 || n > 99) delete d.pins[w.key]; else d.pins[w.key] = n; draw(); } } }))));
+        el('input', { type: 'number', id: 'w' + w.key, min: 0, max: 48, step: 1, inputMode: 'numeric', placeholder: 'GPIO', value: d.pins[w.key] == null ? '' : d.pins[w.key], on: { change: e => { const v = e.target.value.trim(), n = Number(v); if (v === '' || !Number.isInteger(n) || n < 0 || n > 99) delete d.pins[w.key]; else d.pins[w.key] = n; soon(); } } }))));
   }
   function out() {
     const t = T(), r = RR.check(d);
@@ -85,11 +84,19 @@
       ...(d.parts.length ? wiring(t).concat(program(t)) : []),
       el('h2', {}, t.first), el('ol', {}, ...t.steps.map(s => el('li', {}, s))));
   }
+  // A field reports its change just before the next thing gets the cursor or the click.
+  // Drawing at that moment would take that thing away, so it waits until the finger is up.
+  let down = false, waiting = false;
+  const later = () => { if (waiting && !down) setTimeout(() => { if (waiting) draw(); }); };
+  const soon = () => { waiting = true; later(); };
+  addEventListener('pointerdown', () => { down = true; }, true);
+  for (const x of ['pointerup', 'pointercancel', 'blur']) addEventListener(x, () => { down = false; later(); }, true);
   function draw(focus) {
-    save(); document.documentElement.lang = lang;
+    waiting = false; d = clean(d); save(); document.documentElement.lang = lang;
     $('sub').textContent = T().sub; $('foot').textContent = T().foot; $('lang').textContent = lang === 'en' ? 'বাংলা' : 'English';
-    const at = $('out').scrollTop, keep = focus || (document.activeElement && document.activeElement.id); form(); out(); $('out').scrollTop = at;
-    if (keep && $(keep)) $(keep).focus({ preventScroll: true });
+    const keep = focus || (document.activeElement && document.activeElement.id); form(); out();
+    if (keep && $(keep)) { const k = $(keep); k.focus({ preventScroll: true }); if (/^(number|text)$/.test(k.type)) k.select(); }
+    if ($('said').textContent !== $('verdict').textContent) $('said').textContent = $('verdict').textContent; // for screen readers
   }
   $('lang').addEventListener('click', () => { lang = lang === 'en' ? 'bn' : 'en'; draw('lang'); });
   addEventListener('hashchange', () => { const x = read(); if (x) { d = x; ticked = {}; draw(); } });
