@@ -41,6 +41,7 @@ const { chromium } = require(process.env.PW || 'playwright-core'), assert = requ
     // broken and nasty links
     for (const h of ['%7Bbad', '%22x%22', '%', encodeURIComponent(JSON.stringify({ board: '__proto__', power: 'constructor', parts: [{ id: 'toString' }, { id: 'sg90', n: 1e9 }, { id: 'own', name: '<img src=x onerror=alert(1)>', ma: ['x', -5, 1e99], out: 1e9 }], pins: { '0.0.signal': '<b>', ['__proto__']: 3 } }))]) { const x = await open(h); assert.equal(await x.locator('#verdict').count(), 1); assert.equal(await x.locator('main img').count(), 0); await x.close(); }
     // like somebody who presses everything, on every width, in both languages
+    const m = await open(); while (await m.locator('.part').count()) await m.locator('.part .row > button').first().click(); assert.equal(await m.locator('#pic>svg').count(), 0); await m.close();
     const k = await open(); await k.focus('#tab0'); for (const n of [1, 2, 3, 0]) { await k.keyboard.press('ArrowRight'); assert.equal(await k.evaluate(() => document.activeElement.id), 'tab' + n); assert.equal(await k.locator('[role=tabpanel]:visible').getAttribute('id'), 'page' + n); } await k.close();
     const ROUNDS = +process.env.ROUNDS || 40; let s = +process.env.SEED || 5; const rnd = n => (s = s * 48271 % 2147483647) % n;
     for (const W of [320, 390, 820, 1200]) for (const l of ['English', 'বাংলা']) {

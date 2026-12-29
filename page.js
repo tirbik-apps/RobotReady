@@ -83,7 +83,7 @@
   const sign = v => { const N = 'http://www.w3.org/2000/svg', x = document.createElementNS(N, 'svg'), q = document.createElementNS(N, 'path'); x.setAttribute('viewBox', '0 0 34 34'); x.setAttribute('aria-hidden', 'true'); for (const [k, a] of [['d', SIGN[v]], ['fill', 'none'], ['stroke', 'currentColor'], ['stroke-width', '2.5'], ['stroke-linecap', 'round'], ['stroke-linejoin', 'round']]) q.setAttribute(k, a); x.append(q); return x; };
   function picture(r) {
     const t = T(), box = $('pic'); $('cap').textContent = t.cap; $('cap').hidden = box.hidden = !d.parts.length;
-    if (d.parts.length) box.replaceChildren(RD.draw(d, Math.max(240, Math.floor(box.clientWidth)), faults(r), t.picture.replace('{n}', num(RR.wires(d).filter(w => d.pins[w.key] != null).length))));
+    box.replaceChildren(...(d.parts.length ? [RD.draw(d, Math.max(240, Math.floor(box.clientWidth)), faults(r), t.picture.replace('{n}', num(RR.wires(d).filter(w => d.pins[w.key] != null).length)))] : []));
   }
   function out(r) {
     const t = T(), key = n => n.id + (n.rail || '') + (n.name || '') + (n.wire ? n.wire.key + n.pin : '');
