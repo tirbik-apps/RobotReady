@@ -174,8 +174,8 @@ void loop() {
       'enum { PULSE, SWING, SKIN, PITCH, TUNE, BRIGHT, PACE, LOUD, MANY };  // what is compared',
       'float now_[MANY], calm_[MANY];        // measured now, and in your calm minute',
       'bool fresh[MANY];                     // is there a value at the moment?',
-      'float away(int k) { return fresh[k] ? now_[k] - calm_[k] : 0; }', '',
-      'struct Memory { char word[20]; float at[MANY]; bool had[MANY]; };', 'const int ROOM = 24;', 'Memory book[ROOM];', 'int pages = 0;', 'bool ready = false;', 'unsigned long begun = 0;', '');
+      'struct Memory { char word[20]; float at[MANY]; bool had[MANY]; };', 'const int ROOM = 24;', 'Memory book[ROOM];', 'int pages = 0;', 'bool ready = false;', 'unsigned long begun = 0;', '',
+      'float away(int k) { return fresh[k] ? now_[k] - calm_[k] : 0; }', '');
     if (P) put(`// ---- pulse: MAX30102. Two lamps, a hundred looks a second; the chip keeps the last 32`,
       'const int CHIP = 0x57;', 'float mid = 0, soft = 0, peak = 0, before = 0, before2 = 0;', 'float gaps[24];', 'int gapN = 0, odd = 0;', 'uint32_t looks = 0;', 'float lastBeat = 0;', 'bool above = false;', 'unsigned long beatAt = 0;',
       'void put(int where, int what) { Wire.beginTransmission(CHIP); Wire.write(where); Wire.write(what); Wire.endTransmission(); }',

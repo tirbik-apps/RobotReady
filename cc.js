@@ -61,6 +61,11 @@
       for (const g of P.protos || []) { const k = key(g); if (!by.has(k)) by.set(k, []); by.get(k).push(g); }
       for (const g of prog.fns) { const l = by.get(key(g)); if (!l) continue; const p = l.length === 1 ? l[0] : l.find(x => x.ps.every((q, i) => plain(q.t) === plain(g.ps[i].t))); if (!p) continue; p.ps.forEach((q, i) => { if (q.def && !g.ps[i].def) g.ps[i].def = q.def; }); if (p.static && g.cls) g.static = true; }
     }
+    // The Arduino IDE names all functions of the .ino once more above the first one. A type of your own that comes later is unknown there.
+    if (/\.ino$/.test(main) && !/(^|\n)\s*namespace\b/.test(files[main])) {
+      const free = prog.fns.filter(g => !g.cls && g.at.file === main && !(g.at.line > (files[main].split('\n').length))), top = Math.min(...free.map(g => g.at.line)), said = new Set((P.protos || []).filter(p => !p.cls).map(p => p.name)), of = t => t && (t.k === 'cls' ? t.name : t.k === 'ptr' || t.k === 'ref' ? of(t.to) : null);
+      for (const g of free) if (!said.has(g.name) && !g.ps.some(p => p.def || p.init)) for (const n of [g.t, ...g.ps.map(p => p.t)].map(of)) { const c = n && prog.classes.find(c => c.name === n && c.at && c.at.file === main && c.at.line > top); if (c) { warnings.push({ line: g.at.line, file: main, msg: 'the Arduino IDE will not know ' + n + ' here: move its struct or class above your first function (line ' + top + ')' }); break; } }
+    }
     for (const p of P.protos || []) { // named in a library, but its body could not be read or stands nowhere
       if (!soft(p.at.file)) continue; const c = p.cls && classes[p.cls], key = p.ctor ? '$new' : p.name, l = p.cls ? c && c.methods : fns; if (!l || (has(l, key) && l[key].some(g => g.ps.length === p.ps.length)) || (!p.cls && (has(sys.fns, key) || has(ftpl, key)))) continue; const why = (P.lost || []).find(x => x.name === (p.ctor ? p.cls : p.name) || x.name === p.cls && x.at.file.endsWith('.cpp'));
       const g = Object.assign({}, p, { body: { n: 'block', v: [], at: p.at }, hollow: why ? why.msg : 'the library names it, but it is written nowhere' }); if (c) { method(c, g); c.fns.push(g); } else { const q = has(fns, g.name) ? fns[g.name] : (fns[g.name] = []); g.js = 'u_' + safe(g.name) + '$' + q.length; q.push(g); prog.fns.push(g); }
