@@ -2,7 +2,7 @@
 
 Check an ESP32 robot on paper before you switch it on: power, motors, wires and pins **together**, in English and Bangla. Then run your Arduino program on a pretend board, watch the 3D robot move, and build together with a friend.
 
-![The page: a drawing of the robot with every signal wire, below it the parts and what to check](docs/page.png)
+![The page: the robot in 3D with every wire on its pin, below it the parts and what to check](docs/page.png)
 
 ## Use it
 
