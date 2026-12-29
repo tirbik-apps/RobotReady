@@ -47,6 +47,7 @@ const { chromium } = require(process.env.PW || 'playwright-core'), assert = requ
       for (let i = 0; i < ROUNDS; i++) {
         const all = p.locator('#form select, #form button:not(:disabled), #form input, #out .note input'), e = all.nth(rnd(await all.count())), tag = await e.evaluate(x => x.tagName + '.' + x.type);
         if (tag.startsWith('SELECT')) await e.selectOption({ index: rnd(await e.locator('option').count()) }); else if (tag === 'INPUT.number') { await e.fill(String(rnd(60))); await e.press('Tab'); } else if (tag === 'INPUT.text') { await e.fill('x'.repeat(rnd(31))); await e.press('Tab'); } else await e.click();
+        await p.evaluate(() => new Promise(r => setTimeout(r, 5))); // the page draws again a moment after a field is left
         assert.equal(await p.locator('#verdict').count(), 1);
       }
       const o = await p.evaluate(() => ({ wide: document.documentElement.scrollWidth - innerWidth, small: [...document.querySelectorAll('button,select,input[type=number],input[type=text]')].filter(e => e.getBoundingClientRect().height < 43).length, left: /\{\w+\}|undefined|NaN/.test(document.body.innerText) }));
