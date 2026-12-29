@@ -24,6 +24,7 @@ assert(ids(mk({ board: 'c3', parts: [{ id: 'mic', n: 1 }, { id: 'amp', n: 1 }] }
 const two = mk({ power: 'a2', power2: 'usb', motorsFrom: 'two', parts: [{ id: 'mg996', n: 2 }, { id: 'oled', n: 1 }] }), tr = R.check(two);
 assert.deepEqual(tr.rails.map(x => x.need[2]), [540, 5000]); assert(tr.notes.some(n => n.id === 'weak' && n.rail === 'motor')); assert(!tr.notes.some(n => n.rail === 'main'));
 assert(R.list(two).some(x => x.who === 'MG996R servo 1' && x.to === 'M+')); assert(ids(two).includes('plus'));
+for (const from of ['own', 'two', 'board']) for (const x of R.list(mk({ motorsFrom: from, parts: ['sg90', 'mg996', 'tb6612', 'l298', 'led', 'amp'].map(id => ({ id, n: 1 })) }))) if (/^(VM|12V)$/.test(x.pin) || (x.pin === 'VCC' && /servo|LED|amp/.test(x.who))) assert(['S+', 'M+'].includes(x.to), x.who + ' must not hang on the board');
 assert(ids(mk({ board: 'c3', parts: [{ id: 'sg90', n: 7 }] })).includes('pwm')); assert(ids(mk({ parts: [{ id: 'mpu', n: 2 }] })).includes('address')); assert(ids(mk({ parts: [{ id: 'relay', n: 1 }] })).includes('relay'));
 // the visitor's own part, with a nasty name: nothing of it leaves its comment
 const own = mk({ parts: [{ id: 'own', n: 1, name: '*/ #include "x"\n int bad;', ma: [1, 2, 3], out: 1, in: 1, motor: true }] }), oc = S.build(own).code;

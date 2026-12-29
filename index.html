@@ -16,7 +16,6 @@ h1{font-size:34px;line-height:1.1;margin:0;font-weight:700}
 header p{margin:6px 0 0;color:var(--soft)}
 main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
 .sheet{background:var(--sheet);padding:24px;border-radius:4px}
-#out{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
 h2{font-size:20px;margin:28px 0 10px}h2:first-child{margin-top:0}
 label{display:block;margin:12px 0 4px;font-weight:600}
 label.in{display:flex;gap:10px;align-items:center;font-weight:400;min-height:44px}
@@ -51,8 +50,8 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center}p
 .note.ticked b,.note.ticked p{color:var(--soft)}
 ol{padding-left:26px;margin:0}ol li{margin:8px 0}
 footer{padding-top:24px;padding-bottom:48px;color:var(--soft);max-width:1120px}footer p{max-width:75ch}
-@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}#out{position:static;max-height:none}header,main,footer{padding-left:14px;padding-right:14px}.sheet{padding:18px}}
-@media print{details{display:none}body{background:#fff}#form,header button,.btns{display:none}main{display:block}.sheet{padding:0}#out{position:static;max-height:none;overflow:visible}}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}header,main,footer{padding-left:14px;padding-right:14px}.sheet{padding:18px}}
+@media print{details{display:none}body{background:#fff}#form,header button,.btns{display:none}main{display:block}.sheet{padding:0}}
 </style>
 </head>
 <body>

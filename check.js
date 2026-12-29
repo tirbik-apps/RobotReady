@@ -137,7 +137,7 @@
   }
   // Every wire of the robot, power included: [part, its pin, where it goes, colour].
   function list(d) {
-    const out = [], two = d.motorsFrom === 'two', plus = P => P.motor && two ? 'M+' : '5V';
+    const out = [], strong = d.motorsFrom === 'two' ? 'M+' : 'S+'; // motors never hang on the board's own 5V pin
     out.push({ who: 'BOARD', pin: '5V / VIN', to: 'S+', colour: 'plus' }, { who: 'BOARD', pin: 'GND', to: 'GND', colour: 'ground' });
     d.parts.forEach((p, i) => {
       const P = part(p), name = P.name.replace(/ \(.*\)/, '');
@@ -146,9 +146,9 @@
         const who = units > 1 ? name + ' ' + (u + 1) : name, add = (pin, to, colour) => out.push({ who, pin, to, colour });
         if (P.v === 'm') { add('+ / −', 'DRV', 'signal'); continue; }
         if (P.own) { add('+', '?', 'plus'); add('GND', 'GND', 'ground'); }
-        else if (p.id === 'tb6612') { add('VCC', '3V3', 'plus'); add('VM', two ? 'M+' : '5V', 'plus'); add('STBY', '3V3', 'plus'); add('GND', 'GND', 'ground'); }
-        else if (p.id === 'l298') { add('12V', two ? 'M+' : '5V', 'plus'); add('5V', '5V', 'plus'); add('GND', 'GND', 'ground'); }
-        else if (P.v) { add('VCC', P.v === '3' ? '3V3' : plus(P), 'plus'); add('GND', 'GND', 'ground'); }
+        else if (p.id === 'tb6612') { add('VCC', '3V3', 'plus'); add('VM', strong, 'plus'); add('STBY', '3V3', 'plus'); add('GND', 'GND', 'ground'); }
+        else if (p.id === 'l298') { add('12V', strong, 'plus'); add('5V', '5V', 'plus'); add('GND', 'GND', 'ground'); }
+        else if (P.v) { add('VCC', P.v === '3' ? '3V3' : P.motor || p.id === 'led' || p.id === 'amp' || p.id === 'relay' ? (P.motor ? strong : 'S+') : '5V', 'plus'); add('GND', 'GND', 'ground'); }
         if (p.id === 'mic') add('L/R', 'GND', 'ground');
         if (p.id === 'button') add('2', 'GND', 'ground');
         for (const role of Object.keys(P.pins)) { const v = d.pins[i + '.' + u + '.' + role]; add(p.id === 'button' ? '1' : role.toUpperCase(), v == null || v === '' ? '?' : 'GPIO ' + v, 'signal'); }
