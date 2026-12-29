@@ -1,0 +1,51 @@
+// Uses the page like a visitor. Needs Playwright: npm i playwright-core, and Chrome.
+//   node browser-test.js
+// On Windows a fresh Chrome profile makes one empty sign-in try, and ten of them lock the
+// account; the note put into the profile below stops that.
+const { chromium } = require(process.env.PW || 'playwright-core'), assert = require('assert'), fs = require('fs'), os = require('os'), path = require('path'), http = require('http');
+(async () => {
+  const types = { html: 'text/html', js: 'text/javascript', svg: 'image/svg+xml', webmanifest: 'application/manifest+json' };
+  const srv = http.createServer((q, r) => { const f = path.join(__dirname, path.basename(q.url.split('?')[0]) || 'index.html'); fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'Content-Type': types[f.split('.').pop()] || 'text/plain' }); r.end(b); }); });
+  await new Promise(d => srv.listen(0, '127.0.0.1', d));
+  const U = 'http://127.0.0.1:' + srv.address().port + '/', dir = fs.mkdtempSync(path.join(os.tmpdir(), 'quiet-browser-'));
+  fs.writeFileSync(path.join(dir, 'Local State'), '{"password_manager":{"os_password_blank":false,"os_password_last_changed":"15000000000000000"}}');
+  const c = await chromium.launchPersistentContext(dir, { channel: process.env.CHANNEL || 'chrome', headless: true, acceptDownloads: true }), errs = [];
+  const open = async h => { const p = await c.newPage(); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && errs.push(m.text())); p.on('dialog', x => { errs.push('dialog'); x.dismiss(); }); await p.goto(U + (h ? '#' + h : '')); return p; };
+  try {
+    const p = await open(), v = () => p.locator('#verdict').getAttribute('class').then(x => x.split('v-')[1]);
+    await p.setViewportSize({ width: 1200, height: 860 });
+    if (await p.textContent('#lang') === 'English') await p.click('#lang');
+    assert.equal(await v(), 'care');
+    while (await p.locator('.note.care input:not(:checked)').count()) await p.locator('.note.care input:not(:checked)').first().click();
+    assert.equal(await v(), 'ok');
+    if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT + '-wide.png', fullPage: true });
+    const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#save')]); assert.equal(dl.suggestedFilename(), 'robot_test.ino');
+    assert(/void loop\(\)/.test(fs.readFileSync(await dl.path(), 'utf8')));
+    await p.selectOption('#mf', 'board'); assert.equal(await v(), 'stop');
+    await p.selectOption('#mf', 'two'); await p.selectOption('#power2', 'usb'); assert.equal(await v(), 'stop'); assert.equal(await p.locator('.strip').count(), 2);
+    await p.selectOption('#power2', 'a4'); assert.equal(await v(), 'care');
+    // an own part
+    await p.selectOption('#add', 'own'); await p.locator('.own input[type=text]').fill('<b>Pump</b>'); await p.locator('.own input[type=text]').press('Tab');
+    assert.equal(await p.locator('.row b, .wire b').filter({ hasText: 'Pump' }).count(), 0); assert.equal(await v(), 'todo');
+    assert.equal(await p.locator('#save').count(), 0); await p.click('#auto'); assert.equal(await p.locator('#save').count(), 1);
+    // the link carries everything
+    const q = await open(new URL(p.url()).hash.slice(1)); assert.equal(await q.locator('.wire').count(), await p.locator('.wire').count()); assert.equal(await q.locator('.own input[type=text]').inputValue(), '<b>Pump</b>');
+    // broken and nasty links
+    for (const h of ['%7Bbad', '%22x%22', '%', encodeURIComponent(JSON.stringify({ board: '__proto__', power: 'constructor', parts: [{ id: 'toString' }, { id: 'sg90', n: 1e9 }, { id: 'own', name: '<img src=x onerror=alert(1)>', ma: ['x', -5, 1e99], out: 1e9 }], pins: { '0.0.signal': '<b>', ['__proto__']: 3 } }))]) { const x = await open(h); assert.equal(await x.locator('#verdict').count(), 1); assert.equal(await x.locator('img').count(), 0); await x.close(); }
+    // like somebody who presses everything, on every width, in both languages
+    let s = 5; const rnd = n => (s = s * 48271 % 2147483647) % n;
+    for (const W of [320, 390, 820, 1200]) for (const l of ['English', 'বাংলা']) {
+      await p.setViewportSize({ width: W, height: 800 }); if (await p.textContent('#lang') !== l) await p.click('#lang');
+      for (let i = 0; i < 40; i++) {
+        const all = p.locator('#form select, #form button:not(:disabled), #form input, #out .note input'), e = all.nth(rnd(await all.count())), tag = await e.evaluate(x => x.tagName + '.' + x.type);
+        if (tag.startsWith('SELECT')) await e.selectOption({ index: rnd(await e.locator('option').count()) }); else if (tag === 'INPUT.number') { await e.fill(String(rnd(60))); await e.press('Tab'); } else if (tag === 'INPUT.text') { await e.fill('x'.repeat(rnd(31))); await e.press('Tab'); } else await e.click();
+        assert.equal(await p.locator('#verdict').count(), 1);
+      }
+      const o = await p.evaluate(() => ({ wide: document.documentElement.scrollWidth - innerWidth, small: [...document.querySelectorAll('button,select,input[type=number],input[type=text]')].filter(e => e.getBoundingClientRect().height < 43).length, left: /\{\w+\}|undefined|NaN/.test(document.body.innerText) }));
+      assert(o.wide <= 0, W + ' px: too wide by ' + o.wide); assert.equal(o.small, 0); assert(!o.left, 'an unfilled word');
+      if (process.env.SHOT && W === 390 && l === 'English') { const z = await open(); await z.setViewportSize({ width: 390, height: 800 }); if (await z.textContent('#lang') === 'বাংলা') await z.click('#lang'); await z.screenshot({ path: process.env.SHOT + '-phone.png', fullPage: true }); await z.close(); }
+    }
+    assert.deepEqual(errs, []);
+    console.log('ALL BROWSER TESTS PASSED');
+  } finally { await c.close(); srv.close(); try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 }); } catch (e) {} }
+})().catch(e => { console.error(e); process.exit(1); });
