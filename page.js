@@ -40,7 +40,7 @@
     const top = Math.max(R.need[2], R.have) * 1.05, pc = v => (v / top * 100).toFixed(2) + '%';
     const li = (c, name, ma) => el('li', {}, el('span', { style: 'background:' + c }), name + ' ' + num(ma) + ' mA');
     return [el('h2', {}, title), el('div', { className: 'strip', role: 'img', 'aria-label': t.usual + ' ' + R.need[1] + ' mA, ' + t.worst + ' ' + R.need[2] + ' mA, ' + t.gives + ' ' + R.have + ' mA' }, el('i', { className: 'w', style: 'width:' + pc(R.need[2]) }), el('i', { className: 'u', style: 'width:' + pc(R.need[1]) }), el('i', { className: 'r', style: 'width:' + pc(R.need[0]) }), el('i', { className: 's', style: 'left:' + pc(R.have) })),
-      el('ul', { className: 'nums' }, li('#7e211b', t.rest, R.need[0]), li('#c5423a', t.usual, R.need[1]), li('#d99a94', t.worst, R.need[2]), li('#17302b', t.gives, R.have)),
+      el('ul', { className: 'nums' }, li('#7e211b', t.rest, R.need[0]), li('#c5423a', t.usual, R.need[1]), li('#d99a94', t.worst, R.need[2]), li('var(--mark)', t.gives, R.have)),
       R.hours ? el('p', {}, t.hours.replace('{h}', num(R.hours < 10 ? R.hours.toFixed(1) : Math.round(R.hours)))) : null].filter(Boolean);
   }
   function wiring(t) {
@@ -49,40 +49,58 @@
   }
   function program(t) {
     const x = d.parts.length ? RS.build(d) : null;
-    return [el('h2', {}, t.code), ...(x ? [el('p', {}, t.codeWhy), el('div', { className: 'btns' }, el('button', { type: 'button', id: 'save', className: 'main', on: { click: () => { const a = el('a', { href: URL.createObjectURL(new Blob([x.code], { type: 'text/plain' })), download: 'robot_test.ino' }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); } } }, t.codeSave)), el('details', {}, el('summary', {}, t.codeSee), el('pre', { tabIndex: 0 }, x.code))] : [el('p', { className: 'none' }, t.codeNot)])];
+    return [el('h2', {}, t.code), ...(x ? [el('p', {}, t.codeWhy), el('div', { className: 'btns' }, el('button', { type: 'button', id: 'save', className: 'main', on: { click: () => { const a = el('a', { href: URL.createObjectURL(new Blob([x.code], { type: 'text/plain' })), download: 'robot_test.ino' }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); } } }, t.codeSave)), el('pre', { tabIndex: 0, role: 'region', 'aria-label': t.code }, x.code)] : [el('p', { className: 'none' }, t.codeNot)])];
   }
-  function form() {
-    const t = T(), f = $('form'), left = Object.keys(RR.PARTS).filter(id => !d.parts.some(p => p.id === id));
-    const bad = {}; for (const n of RR.check(d).notes) if (n.wire && n.level !== 'todo') { if (bad[n.wire.key] !== 'stop') bad[n.wire.key] = n.level; if (n.other && n.level === 'stop') bad[n.other.key] = 'stop'; }
-    f.replaceChildren(
+  const GROUPS = [['sg90', 'mg996', 'tt', 'tb6612', 'l298', 'relay'], ['sonar', 'tof', 'mpu', 'line', 'mic', 'button'], ['oled', 'led', 'amp', 'buzzer']];
+  let tab = 0;
+  function faults(r) { const bad = {}; for (const n of r.notes) if (n.wire && n.level !== 'todo') { if (bad[n.wire.key] !== 'stop') bad[n.wire.key] = n.level; if (n.other && n.level === 'stop') bad[n.other.key] = 'stop'; } return bad; }
+  function pinField(w, bad) {
+    return el('div', { className: 'wire ' + (bad[w.key] || '') }, el('label', { htmlFor: 'w' + w.key }, (w.unit ? num(w.unit) + ' ' : '') + w.role.toUpperCase()),
+      el('input', { type: 'number', id: 'w' + w.key, 'aria-label': wireName(w), min: 0, max: 48, step: 1, inputMode: 'numeric', placeholder: 'GPIO', value: d.pins[w.key] == null ? '' : d.pins[w.key], on: { change: e => { const v = e.target.value.trim(), n = Number(v); if (v === '' || !Number.isInteger(n) || n < 0 || n > 99) delete d.pins[w.key]; else d.pins[w.key] = n; soon(); } } }));
+  }
+  function form(r) {
+    const t = T(), bad = faults(r), all = RR.wires(d), moves = d.parts.some(p => RR.part(p).motor), supply = Object.entries(RR.POWER).map(([k, v]) => [k, v.name]);
+    const add = v => { if (!v) return; d.parts.push(v === 'own' ? { id: 'own', n: 1, name: '', ma: [0, 50, 100], out: 1, in: 0, motor: false } : { id: v, n: 1 }); draw(v === 'own' ? 'on' + (d.parts.length - 1) : 'add'); };
+    $('form').replaceChildren(
+      el('h2', {}, t.robot),
       ...pick('board', t.board, Object.entries(RR.BOARDS).map(([k, v]) => [k, v.name]), d.board, v => { d.board = v; }),
       el('label', { className: 'in' }, el('input', { type: 'checkbox', id: 'wifi', checked: d.wifi, on: { change: e => { d.wifi = e.target.checked; draw('wifi'); } } }), t.wifi),
-      ...pick('power', t.power, Object.entries(RR.POWER).map(([k, v]) => [k, v.name]), d.power, v => { d.power = v; }),
-      ...(d.parts.some(p => RR.part(p).motor) ? pick('mf', t.motorsFrom, [['own', t.own], ['two', t.two], ['board', t.frompin]], d.motorsFrom, v => { d.motorsFrom = v; }) : []),
-      ...(d.motorsFrom === 'two' && d.parts.some(p => RR.part(p).motor) ? pick('power2', t.power2, Object.entries(RR.POWER).map(([k, v]) => [k, v.name]), d.power2, v => { d.power2 = v; }) : []),
+      ...pick('power', t.power, supply, d.power, v => { d.power = v; }),
+      ...(moves ? pick('mf', t.motorsFrom, [['own', t.own], ['two', t.two], ['board', t.frompin]], d.motorsFrom, v => { d.motorsFrom = v; }) : []),
+      ...(moves && d.motorsFrom === 'two' ? pick('power2', t.power2, supply, d.power2, v => { d.power2 = v; }) : []),
       el('h2', {}, t.parts),
-      ...[el('select', { id: 'add', 'aria-label': t.add, on: { change: e => { const v = e.target.value; if (v) { d.parts.push(v === 'own' ? { id: 'own', n: 1, name: '', ma: [0, 50, 100], out: 1, in: 0, motor: false } : { id: v, n: 1 }); draw(v === 'own' ? 'on' + (d.parts.length - 1) : 'add'); } } } }, el('option', { value: '' }, t.add + '…'), ...left.map(id => el('option', { value: id }, RR.PARTS[id].name)), ...(d.parts.filter(p => p.id === 'own').length < 4 ? [el('option', { value: 'own' }, t.ownPart)] : []))],
-      ...(d.parts.length ? d.parts.flatMap((p, i) => [el('div', { className: 'row' }, el('span', {}, RR.part(p).name || t.ownPart),
-        el('span', { className: 'count' }, el('button', { type: 'button', id: 'm' + i, 'aria-label': (RR.part(p).name || t.ownPart) + ': ' + t.less, disabled: p.n < 2, on: { click: () => { p.n--; draw('m' + i); } } }, '−'), el('b', {}, num(p.n)), el('button', { type: 'button', id: 'p' + i, 'aria-label': (RR.part(p).name || t.ownPart) + ': ' + t.more, disabled: p.n >= (p.id === 'led' ? 60 : 8), on: { click: () => { p.n++; draw('p' + i); } } }, '+')),
-        el('button', { type: 'button', 'aria-label': (RR.part(p).name || t.ownPart) + ': ' + t.take, on: { click: () => { remove(i); draw('add'); } } }, '×')), ...(p.id === 'own' ? [ownForm(p, i, t)] : [])]) : [el('p', { className: 'none' }, t.none)]),
-      el('h2', {}, t.wires),
+      el('select', { id: 'add', 'aria-label': t.add, on: { change: e => add(e.target.value) } }, el('option', { value: '' }, t.add + '…'),
+        ...GROUPS.map((g, k) => { const left = g.filter(id => !d.parts.some(p => p.id === id)); return left.length ? el('optgroup', { label: t.groups[k] }, ...left.map(id => el('option', { value: id }, RR.PARTS[id].name))) : null; }),
+        d.parts.filter(p => p.id === 'own').length < 4 ? el('option', { value: 'own' }, t.ownPart) : null),
       el('div', { className: 'btns' }, el('button', { type: 'button', id: 'auto', className: 'main', on: { click: () => { d.pins = RR.choose(d); for (const k in d.pins) if (d.pins[k] == null) delete d.pins[k]; draw('auto'); } } }, t.auto), el('button', { type: 'button', id: 'clear', on: { click: () => { d.pins = {}; draw('clear'); } } }, t.clear)),
-      ...RR.wires(d).map(w => el('div', { className: 'wire ' + (bad[w.key] || '') }, el('label', { htmlFor: 'w' + w.key, style: 'margin:0;font-weight:400' }, wireName(w)),
-        el('input', { type: 'number', id: 'w' + w.key, min: 0, max: 48, step: 1, inputMode: 'numeric', placeholder: 'GPIO', value: d.pins[w.key] == null ? '' : d.pins[w.key], on: { change: e => { const v = e.target.value.trim(), n = Number(v); if (v === '' || !Number.isInteger(n) || n < 0 || n > 99) delete d.pins[w.key]; else d.pins[w.key] = n; soon(); } } }))));
+      ...(d.parts.length ? d.parts.map((p, i) => { const name = RR.part(p).name || t.ownPart, mine = all.filter(w => w.key.startsWith(i + '.')); return el('div', { className: 'part' },
+        el('div', { className: 'row' }, el('span', {}, name),
+          el('span', { className: 'count' }, el('button', { type: 'button', id: 'm' + i, 'aria-label': name + ': ' + t.less, disabled: p.n < 2, on: { click: () => { p.n--; draw('m' + i); } } }, '−'), el('b', {}, num(p.n)), el('button', { type: 'button', id: 'p' + i, 'aria-label': name + ': ' + t.more, disabled: p.n >= (p.id === 'led' ? 60 : 8), on: { click: () => { p.n++; draw('p' + i); } } }, '+')),
+          el('button', { type: 'button', 'aria-label': name + ': ' + t.take, on: { click: () => { remove(i); draw('add'); } } }, '×')),
+        p.id === 'own' ? ownForm(p, i, t) : null, mine.length ? el('div', { className: 'pins' }, ...mine.map(w => pinField(w, bad))) : null); }) : [el('p', { className: 'none' }, t.none)]));
   }
-  function out() {
-    const t = T(), r = RR.check(d);
-    const key = n => n.id + (n.rail || '') + (n.name || '') + (n.wire ? n.wire.key + n.pin : '');
-    const open = r.notes.filter(n => !(n.level === 'care' && ticked[key(n)]));
-    const v = !d.parts.length ? 'none' : open.length ? open[0].level : 'ok';
-    $('out').replaceChildren(
-      el('p', { className: 'verdict v-' + v, id: 'verdict' }, v === 'none' ? t.none : t['s_' + v]), ...(v === 'ok' ? [el('p', {}, t.s_ok2)] : []),
-      ...r.rails.flatMap(R => strip(R, t, R.id === 'motor' ? t.motorRail : t.mainRail)),
-      ...r.notes.map(n => { const k = key(n); return el('div', { className: 'note ' + n.level + (n.level === 'care' && ticked[k] ? ' ticked' : ''), 'data-id': n.id }, el('b', {}, (n.rail === 'motor' ? t.power2 + ': ' : '') + fill(t.n[n.id][0], n)), el('p', {}, fill(t.n[n.id][1], n)),
-        n.level === 'care' ? el('label', { className: 'in', style: 'margin:0' }, el('input', { type: 'checkbox', id: 'tick-' + k, checked: !!ticked[k], on: { change: e => { ticked[k] = e.target.checked; draw('tick-' + k); } } }), t.done) : null); }),
-      el('div', { className: 'btns' }, el('button', { type: 'button', id: 'copy', on: { click: async e => { const b = e.target; try { await navigator.clipboard.writeText(location.href); b.textContent = t.copied; } catch (x) { prompt(t.copy, location.href); } } } }, t.copy), el('button', { type: 'button', on: { click: () => print() } }, t.print)),
-      ...(d.parts.length ? wiring(t).concat(program(t)) : []),
-      el('h2', {}, t.first), el('ol', {}, ...t.steps.map(s => el('li', {}, s))));
+  const SIGN = { stop: 'M12 4h10l7 7v10l-7 7H12l-7-7V11zM17 11v7M17 22v.5', care: 'M17 5l13 23H4zM17 13v7M17 24v.5', todo: 'M17 5l13 23H4zM17 13v7M17 24v.5', ok: 'M17 4a13 13 0 1 0 .1 0M11 17l4.5 4.5L24 13', none: 'M6 9h22v16H6zM12 25v4M22 25v4' };
+  const sign = v => { const N = 'http://www.w3.org/2000/svg', x = document.createElementNS(N, 'svg'), q = document.createElementNS(N, 'path'); x.setAttribute('viewBox', '0 0 34 34'); x.setAttribute('aria-hidden', 'true'); for (const [k, a] of [['d', SIGN[v]], ['fill', 'none'], ['stroke', 'currentColor'], ['stroke-width', '2.5'], ['stroke-linecap', 'round'], ['stroke-linejoin', 'round']]) q.setAttribute(k, a); x.append(q); return x; };
+  function picture(r) {
+    const t = T(), box = $('pic'); $('cap').textContent = t.cap; $('cap').hidden = box.hidden = !d.parts.length;
+    if (d.parts.length) box.replaceChildren(RD.draw(d, Math.max(240, Math.floor(box.clientWidth)), faults(r), t.picture.replace('{n}', num(RR.wires(d).filter(w => d.pins[w.key] != null).length))));
+  }
+  function out(r) {
+    const t = T(), key = n => n.id + (n.rail || '') + (n.name || '') + (n.wire ? n.wire.key + n.pin : '');
+    const open = r.notes.filter(n => !(n.level === 'care' && ticked[key(n)])), v = !d.parts.length ? 'none' : open.length ? open[0].level : 'ok';
+    $('top').replaceChildren(el('p', { className: 'verdict v-' + v, id: 'verdict' }, sign(v), v === 'none' ? t.none : t['s_' + v]),
+      el('div', { className: 'btns' }, el('button', { type: 'button', id: 'copy', on: { click: async e => { const b = e.target; try { await navigator.clipboard.writeText(location.href); b.textContent = t.copied; } catch (x) { prompt(t.copy, location.href); } } } }, t.copy), el('button', { type: 'button', id: 'print', on: { click: () => print() } }, t.print)));
+    const pages = [
+      [...(v === 'ok' ? [el('p', {}, t.s_ok2)] : []), ...r.rails.flatMap(R => strip(R, t, R.id === 'motor' ? t.motorRail : t.mainRail)),
+        ...r.notes.map(n => { const k = key(n); return el('div', { className: 'note ' + n.level + (n.level === 'care' && ticked[k] ? ' ticked' : ''), 'data-id': n.id }, el('b', {}, (n.rail === 'motor' ? t.power2 + ': ' : '') + fill(t.n[n.id][0], n)), el('p', {}, fill(t.n[n.id][1], n)),
+          n.level === 'care' ? el('label', { className: 'in', style: 'margin:0' }, el('input', { type: 'checkbox', id: 'tick-' + k, checked: !!ticked[k], on: { change: e => { ticked[k] = e.target.checked; draw('tick-' + k); } } }), t.done) : null); })],
+      d.parts.length ? wiring(t) : [el('p', { className: 'none' }, t.none)],
+      program(t),
+      [el('h2', {}, t.first), el('ol', {}, ...t.steps.map(s => el('li', {}, s)))],
+    ];
+    const go = (k, f) => { tab = k; draw(f ? 'tab' + k : null); };
+    $('out').replaceChildren(el('div', { className: 'tabs', role: 'tablist', 'aria-label': t.first }, ...t.tabs.map((x, k) => el('button', { type: 'button', id: 'tab' + k, role: 'tab', 'aria-selected': String(k === tab), 'aria-controls': 'page' + k, tabIndex: k === tab ? 0 : -1, on: { click: () => go(k, 1), keydown: e => { const s = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (s) { e.preventDefault(); go((k + s + 4) % 4, 1); } } } }, x, k === 0 && open.length && d.parts.length ? el('b', { className: open[0].level === 'stop' ? '' : 'care' }, num(open.length)) : null))),
+      ...pages.map((kids, k) => el('div', { id: 'page' + k, role: 'tabpanel', 'aria-labelledby': 'tab' + k, hidden: k !== tab }, ...kids)));
   }
   // A field reports its change just before the next thing gets the cursor or the click.
   // Drawing at that moment would take that thing away, so it waits until the finger is up.
@@ -94,12 +112,13 @@
   function draw(focus) {
     waiting = false; d = clean(d); save(); document.documentElement.lang = lang;
     $('sub').textContent = T().sub; $('foot').textContent = T().foot; $('lang').textContent = lang === 'en' ? 'বাংলা' : 'English';
-    const keep = focus || (document.activeElement && document.activeElement.id); form(); out();
+    const keep = focus || (document.activeElement && document.activeElement.id); const r = RR.check(d); form(r); out(r); picture(r);
     if (keep && $(keep)) { const k = $(keep); k.focus({ preventScroll: true }); if (/^(number|text)$/.test(k.type)) k.select(); }
     if ($('said').textContent !== $('verdict').textContent) $('said').textContent = $('verdict').textContent; // for screen readers
   }
   $('lang').addEventListener('click', () => { lang = lang === 'en' ? 'bn' : 'en'; draw('lang'); });
   addEventListener('hashchange', () => { const x = read(); if (x) { d = x; ticked = {}; draw(); } });
+  let wide = 0; addEventListener('resize', () => { if ($('pic').clientWidth !== wide) { wide = $('pic').clientWidth; picture(RR.check(d)); } });
   draw();
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

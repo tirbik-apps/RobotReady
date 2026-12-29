@@ -2,7 +2,7 @@
 
 Check an ESP32 robot on paper before you switch it on: power, motors, wires and pins **together**, in English and Bangla.
 
-![The page: board, supply and parts on the left, what is wrong on the right](docs/page.png)
+![The page: a drawing of the robot with every signal wire, below it the parts and what to check](docs/page.png)
 
 ## Use it
 
@@ -21,7 +21,8 @@ You choose the board, the power supply and the parts. RobotReady then looks at e
 Then it gives you:
 
 - **Pins**, chosen for you if you like.
-- **A list of every wire**, with where it goes.
+- **A drawing** with every signal wire; a wire that is wrong turns red and dashed.
+- **A list of every wire**, power and ground too, with where it goes.
 - **An Arduino test program for your robot.** One part at a time, moving parts last, no extra library.
 
 "Copy the link" puts the whole robot in the link, so a friend can look at it. Nothing is sent to a server.
@@ -46,6 +47,6 @@ Built with the help of AI (Claude) and tested by a program and in a browser.
 
 ## বাংলায়
 
-ESP32 দিয়ে রোবট বানাচ্ছেন? চালু করার আগে [এই পাতাটা](https://tirbik-apps.github.io/RobotReady/) খুলে বোর্ড, সাপ্লাই আর পার্টস বেছে নিন। বিদ্যুৎ কম পড়বে কি না, মোটরের তার ঠিক আছে কি না, কোন পিন ব্যবহার করা যাবে না, সব একসাথে বলে দেবে। সাথে দেবে কোন তার কোথায় যাবে তার তালিকা, আর পার্ট ধরে ধরে পরীক্ষার Arduino প্রোগ্রাম। উপরের বোতামে বাংলা হয়। এটা শুধু হিসাব মেলায়, আসল তার দেখতে পায় না।
+ESP32 দিয়ে রোবট বানাচ্ছেন? চালু করার আগে [এই পাতাটা](https://tirbik-apps.github.io/RobotReady/) খুলে বোর্ড, সাপ্লাই আর পার্টস বেছে নিন। বিদ্যুৎ কম পড়বে কি না, মোটরের তার ঠিক আছে কি না, কোন পিন ব্যবহার করা যাবে না, সব একসাথে বলে দেবে। সাথে দেবে রোবটের তারের ছবি, কোন তার কোথায় যাবে তার তালিকা, আর পার্ট ধরে ধরে পরীক্ষার Arduino প্রোগ্রাম। উপরের বোতামে বাংলা হয়। এটা শুধু হিসাব মেলায়, আসল তার দেখতে পায় না।
 
 MIT license.

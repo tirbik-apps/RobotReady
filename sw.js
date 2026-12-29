@@ -1,5 +1,5 @@
 // Keeps the page for use without internet. Newest from the net first, the kept copy if there is none.
-const NAME = 'robotready', FILES = ['./', 'check.js', 'sketch.js', 'words.js', 'page.js', 'icon.svg', 'manifest.webmanifest'];
+const NAME = 'robotready', FILES = ['./', 'check.js', 'sketch.js', 'words.js', 'draw.js', 'page.js', 'icon.svg', 'manifest.webmanifest'];
 self.addEventListener('install', e => e.waitUntil(caches.open(NAME).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
