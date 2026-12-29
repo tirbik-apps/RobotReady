@@ -10,7 +10,7 @@ for (const board of Object.keys(R.BOARDS)) for (const set of Object.keys(SETS)) 
   const name = board + '_' + set, dir = path.join(out, board, name); fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, name + '.ino'), x.code); // every step is compiled, whichever STEP is chosen
 }
 // The page says it understands these programs like the real compiler does: so the real one must take them too (only those that need no extra library).
-const P = require('./programs.js'), CORE = ['blink', 'irq', 'klass', 'strings', 'ticker', 'webserver', 'eeprom', 'tb', 'vec', 'task', 'sleep', 'misc', 'inherit', 'fsm', 'espnow', 'sscan', 'remote', 'menu', 'files', 'udp', 'bits', 'funcs', 'ble', 'cam'].concat(process.argv[3] === 'libs' ? ['async', 'fast', 'mix', 'tft'] : []);
+const P = require('./programs.js'), /* not ble: BLEDevice.h is gone since core 4 */ CORE = ['blink', 'irq', 'klass', 'strings', 'ticker', 'webserver', 'eeprom', 'tb', 'vec', 'task', 'sleep', 'misc', 'inherit', 'fsm', 'espnow', 'sscan', 'remote', 'menu', 'files', 'udp', 'bits', 'funcs', 'cam'].concat(process.argv[3] === 'libs' ? ['async', 'fast', 'mix', 'tft'] : []);
 for (const k of CORE) {
   const d = { board: 's3', power: 'a4', power2: 'a4', motorsFrom: 'own', wifi: true, pins: {}, parts: P[k][0].map(x => typeof x === 'string' ? { id: x, n: 1 } : x) }; d.pins = R.choose(d);
   const code = P[k][1].replace(/@(\d?)(\w+)/g, (_, i, r) => d.pins[(i || 0) + '.0.' + r] ?? Object.entries(d.pins).find(([q]) => q.startsWith((i || 0) + '.0.'))[1]), name = 's3_prog_' + k, dir = path.join(out, 's3', name); fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, name + '.ino'), code);

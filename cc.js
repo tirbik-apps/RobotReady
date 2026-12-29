@@ -61,6 +61,7 @@
       for (const g of P.protos || []) { const k = key(g); if (!by.has(k)) by.set(k, []); by.get(k).push(g); }
       for (const g of prog.fns) { const l = by.get(key(g)); if (!l) continue; const p = l.length === 1 ? l[0] : l.find(x => x.ps.every((q, i) => plain(q.t) === plain(g.ps[i].t))); if (!p) continue; p.ps.forEach((q, i) => { if (q.def && !g.ps[i].def) g.ps[i].def = q.def; }); if (p.static && g.cls) g.static = true; }
     }
+    { const i = files[main].split('\n').findIndex(l => /^\s*#\s*include\s*[<"]BLE(Device|Server|Utils|2902)\.h[>"]/.test(l)); if (i >= 0) warnings.push({ line: i + 1, file: main, msg: 'this Bluetooth library is gone since version 4 of the ESP32 boards package (November 2026). In the Arduino IDE choose version 3.3.13 for this program' }); }
     // The Arduino IDE names all functions of the .ino once more above the first one. A type of your own that comes later is unknown there.
     if (/\.ino$/.test(main) && !/(^|\n)\s*namespace\b/.test(files[main])) {
       const free = prog.fns.filter(g => !g.cls && g.at.file === main && !(g.at.line > (files[main].split('\n').length))), top = Math.min(...free.map(g => g.at.line)), said = new Set((P.protos || []).filter(p => !p.cls).map(p => p.name)), of = t => t && (t.k === 'cls' ? t.name : t.k === 'ptr' || t.k === 'ref' ? of(t.to) : null);
