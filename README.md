@@ -4,7 +4,11 @@ Check an ESP32 robot on paper before you switch it on: power, motors, wires and 
 
 ![The page: board, supply and parts on the left, what is wrong on the right](docs/page.png)
 
-**Download it and open `index.html` in a browser.** No account, no installing, works without internet.
+## Use it
+
+**[Open RobotReady](https://tirbik-apps.github.io/RobotReady/)** on a phone or computer. No account, nothing to install. It is always the newest version, and after the first visit it also opens without internet.
+
+To keep your own copy: the green **Code** button, **Download ZIP**, unpack, open `index.html`.
 
 You choose the board, the power supply and the parts. RobotReady then looks at everything together:
 
@@ -42,6 +46,6 @@ Built with the help of AI (Claude) and tested by a program and in a browser.
 
 ## বাংলায়
 
-ESP32 দিয়ে রোবট বানাচ্ছেন? চালু করার আগে `index.html` খুলে বোর্ড, সাপ্লাই আর পার্টস বেছে নিন। বিদ্যুৎ কম পড়বে কি না, মোটরের তার ঠিক আছে কি না, কোন পিন ব্যবহার করা যাবে না, সব একসাথে বলে দেবে। সাথে দেবে কোন তার কোথায় যাবে তার তালিকা, আর পার্ট ধরে ধরে পরীক্ষার Arduino প্রোগ্রাম। উপরের বোতামে বাংলা হয়। এটা শুধু হিসাব মেলায়, আসল তার দেখতে পায় না।
+ESP32 দিয়ে রোবট বানাচ্ছেন? চালু করার আগে [এই পাতাটা](https://tirbik-apps.github.io/RobotReady/) খুলে বোর্ড, সাপ্লাই আর পার্টস বেছে নিন। বিদ্যুৎ কম পড়বে কি না, মোটরের তার ঠিক আছে কি না, কোন পিন ব্যবহার করা যাবে না, সব একসাথে বলে দেবে। সাথে দেবে কোন তার কোথায় যাবে তার তালিকা, আর পার্ট ধরে ধরে পরীক্ষার Arduino প্রোগ্রাম। উপরের বোতামে বাংলা হয়। এটা শুধু হিসাব মেলায়, আসল তার দেখতে পায় না।
 
 MIT license.
