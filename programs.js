@@ -152,7 +152,7 @@ struct __attribute__((packed)) Packet { uint8_t kind; int16_t x; int16_t y; bool
 Packet out, in; volatile bool fresh = false; portMUX_TYPE mux = portMUX_INITIALIZER_UNLOCKED;
 uint8_t all[6] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
 void onGet(const esp_now_recv_info *info, const uint8_t *data, int len) { if (len != sizeof(Packet)) { Serial.printf("bad %d\\n", len); return; } memcpy(&in, data, sizeof(in)); fresh = true; }
-void onSent(const uint8_t *mac, esp_now_send_status_t st) { static int n = 0; if (n++ < 2) Serial.printf("sent %02X %s\\n", mac[0], st == ESP_NOW_SEND_SUCCESS ? "ok" : "fail"); }
+void onSent(const wifi_tx_info_t *info, esp_now_send_status_t st) { static int n = 0; if (n++ < 2) Serial.printf("sent %02X %s\\n", info->des_addr[0], st == ESP_NOW_SEND_SUCCESS ? "ok" : "fail"); }
 void setup() { Serial.begin(115200); WiFi.mode(WIFI_STA); esp_wifi_set_channel(1, WIFI_SECOND_CHAN_NONE); if (esp_now_init() != ESP_OK) { Serial.println("no"); return; }
   esp_now_peer_info_t peer = {}; memcpy(peer.peer_addr, all, 6); peer.channel = 0; peer.encrypt = false; if (esp_now_add_peer(&peer) != ESP_OK) Serial.println("peer?");
   esp_now_register_recv_cb(esp_now_recv_cb_t(onGet)); esp_now_register_send_cb(onSent); Serial.println(sizeof(Packet)); strcpy(out.name, "toto"); }
