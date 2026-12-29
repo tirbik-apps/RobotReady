@@ -3,8 +3,13 @@
   'use strict';
   const NS = 'http://www.w3.org/2000/svg', COL = ['#ffd23f', '#6cc5ff', '#ff9f5a', '#c9a7ff', '#7fe0a3', '#f4f1e8'];
   const s = (tag, at, ...kids) => { const n = document.createElementNS(NS, tag); for (const k in at) n.setAttribute(k, at[k]); n.append(...kids); return n; };
-  // Cuts a name at a word, so that no letter is cut in half.
-  const short = (t, room) => { const n = Math.floor(room / 7.4); if (t.length <= n) return t; const q = t.slice(0, n + 1).replace(/\s+\S*$/, ''); return q.length > 2 && q.length <= n ? q : t.slice(0, Math.max(1, n - 1)) + '…'; };
+  // Cuts a name at a word if that leaves enough of it, else at a letter. The width is measured, not guessed.
+  const pen = document.createElement('canvas').getContext('2d');
+  function short(t, room) {
+    pen.font = '600 13px ' + getComputedStyle(document.body).fontFamily; const fits = x => pen.measureText(x).width <= room; if (fits(t)) return t;
+    const L = [...t]; let n = L.length; while (n > 1 && !fits(L.slice(0, n).join('') + '…')) n--;
+    const word = L.slice(0, n + 1).join('').replace(/\s+\S*$/, ''); return word.length >= n / 2 && word.length <= n ? word : L.slice(0, n).join('') + '…';
+  }
   function draw(d, W, bad, label) {
     const narrow = W < 700, gap = narrow ? 8 : 14, bw = narrow ? Math.floor((W - 8) * 0.44) : 200, line = 22;
     const boxes = [], all = RR.wires(d); let at = 0, c = 0;
@@ -23,7 +28,7 @@
     side.forEach((l, k) => { const x = k ? W - bw - 2 : 2, y0 = Math.max(0, (H - (tall[k] - gap)) / 2);
       for (const b of l) {
         const box = s('svg', { x, y: y0 + b.y + 1, width: bw, height: b.h }), end = b.tag ? bw - 34 : bw - 8;
-        box.append(s('rect', { x: .75, y: .75, width: bw - 1.5, height: b.h - 1.5, rx: 5, class: 'pbox' }), s('svg', { x: 0, y: 0, width: end, height: 30 }, s('text', { x: 11, y: 20, class: 'pname' }, short(b.name, end - 14))));
+        box.append(s('rect', { x: .75, y: .75, width: bw - 1.5, height: b.h - 1.5, rx: 5, class: 'pbox' }), s('svg', { x: 0, y: 0, width: end, height: 30 }, s('text', { x: 11, y: 20, class: 'pname' }, short(b.name, end - 12))));
         if (b.tag) box.append(s('text', { x: bw - 10, y: 20, 'text-anchor': 'end', class: 'ptag' }, b.tag));
         b.w.forEach((w, j) => {
           const v = d.pins[w.key], y = 40 + j * line, colour = COL[c++ % COL.length], stop = bad[w.key] === 'stop';
