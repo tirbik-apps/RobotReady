@@ -1,0 +1,34 @@
+name: test
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: node test.js
+      - run: npm i --no-save playwright-core && node browser-test.js
+  # the test programs the page writes, compiled with the real ESP32 compiler
+  compile:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        board: [esp32, s3, c3]
+        include:
+          - { board: esp32, fqbn: 'esp32:esp32:esp32' }
+          - { board: s3, fqbn: 'esp32:esp32:esp32s3' }
+          - { board: c3, fqbn: 'esp32:esp32:esp32c3' }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: arduino/setup-arduino-cli@v2
+      - run: |
+          arduino-cli config init
+          arduino-cli config add board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core update-index
+          arduino-cli core install esp32:esp32
+          arduino-cli core list
+      - run: |
+          node make-sketches.js sketches
+          for s in sketches/${{ matrix.board }}/*; do echo "== $s"; arduino-cli compile --warnings default --fqbn ${{ matrix.fqbn }} "$s" || exit 1; done
