@@ -151,7 +151,7 @@
         else if (P.v) { add('VCC', P.v === '3' ? '3V3' : P.motor || p.id === 'led' || p.id === 'amp' || p.id === 'relay' ? (P.motor ? strong : 'S+') : '5V', 'plus'); add('GND', 'GND', 'ground'); }
         if (p.id === 'mic') add('L/R', 'GND', 'ground');
         if (p.id === 'button') add('2', 'GND', 'ground');
-        for (const role of Object.keys(P.pins)) { const v = d.pins[i + '.' + u + '.' + role]; add(p.id === 'button' ? '1' : role.toUpperCase(), v == null || v === '' ? '?' : 'GPIO ' + v, 'signal'); }
+        for (const role of Object.keys(P.pins)) { const v = d.pins[i + '.' + u + '.' + role]; out.push({ who, pin: p.id === 'button' ? '1' : role.toUpperCase(), to: v == null || v === '' ? '?' : 'GPIO ' + v, colour: 'signal', via: !!(P.fiveVoltOut && P.pins[role] === 'i') }); }
       }
     });
     return out;

@@ -46,7 +46,7 @@
   }
   function wiring(t) {
     const say = x => t.to[x] || x;
-    return [el('h2', {}, t.listTitle), el('table', {}, el('thead', {}, el('tr', {}, ...t.th.map(h => el('th', { scope: 'col' }, h)))), el('tbody', {}, ...RR.list(d).map(x => el('tr', {}, el('td', {}, x.who === 'BOARD' ? t.to.BOARD : x.who || '?'), el('td', {}, x.pin), el('td', {}, el('span', { className: 'dot ' + x.colour }), say(x.to))))))];
+    return [el('h2', {}, t.listTitle), el('table', {}, el('thead', {}, el('tr', {}, ...t.th.map(h => el('th', { scope: 'col' }, h)))), el('tbody', {}, ...RR.list(d).map(x => el('tr', {}, el('td', {}, x.who === 'BOARD' ? t.to.BOARD : x.who || '?'), el('td', {}, x.pin), el('td', {}, el('span', { className: 'dot ' + x.colour }), say(x.to) + (x.via ? ' ' + t.via : ''))))))];
   }
   function program(t) {
     const x = d.parts.length ? RS.build(d) : null;

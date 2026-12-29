@@ -29,6 +29,7 @@ assert(ids(mk({ board: 'c3', parts: [{ id: 'sg90', n: 7 }] })).includes('pwm'));
 // the visitor's own part, with a nasty name: nothing of it leaves its comment
 const own = mk({ parts: [{ id: 'own', n: 1, name: '*/ #include "x"\n int bad;', ma: [1, 2, 3], out: 1, in: 1, motor: true }] }), oc = S.build(own).code;
 assert(!/^\s*(#include "x"|int bad)/m.test(oc)); assert(!oc.includes('*/'));
+assert.deepEqual(R.list(mk({ parts: [{ id: 'sonar', n: 1 }] })).filter(x => x.via).map(x => x.pin), ['ECHO']); // never straight to the pin
 // moving parts are tested last, and stand still before that
 const mv = S.build(mk({ parts: [{ id: 'sg90', n: 1 }, { id: 'tb6612', n: 1 }, { id: 'button', n: 1 }] })); assert.equal(mv.steps[0], 'Button'); assert.equal((mv.code.match(/, OUTPUT\); digitalWrite\(\d+, LOW\)/g) || []).length, 6);
 // 3000 made-up robots: the page's own choice of pins never makes a mistake
