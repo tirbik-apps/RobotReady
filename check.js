@@ -96,6 +96,8 @@
     if (motors.length && d.motorsFrom !== 'board') say('care', 'ground');
     if (split) say('care', 'plus');
     if (rails.some(R => POWER[R.power].li)) say('care', 'lithium');
+    // Two supplies at once: Espressif calls USB, the 5V pin and the 3V3 pin mutually exclusive, and every upload needs USB.
+    if (d.power !== 'usb') say('care', 'twopower');
     // parts
     const tt = d.parts.filter(p => part(p).needsDriver).reduce((s, p) => s + p.n, 0);
     const room = d.parts.reduce((s, p) => s + (part(p).driver || 0) * p.n, 0);

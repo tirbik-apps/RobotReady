@@ -38,7 +38,7 @@
       mic: 'void listen() {\n  static int32_t b[512];\n  size_t n = sound.readBytes((char *)b, sizeof(b)) / 4;\n  int32_t low = INT32_MAX, high = INT32_MIN;\n  for (size_t i = 0; i < n; i += 2) { int32_t v = b[i] >> 14; low = min(low, v); high = max(high, v); }\n  if (n) Serial.println(high - low); else Serial.println("no sound data");\n}',
       amp: 'void beep() {\n  static int16_t b[3200];  // 0.1 s, left and right\n  for (int i = 0; i < 1600; i++) b[2 * i] = b[2 * i + 1] = (i / 16) % 2 ? 1500 : -1500;\n  sound.write((uint8_t *)b, sizeof(b));\n}',
     };
-    const L = ['// Made by RobotReady for ' + RR.BOARDS[d.board].name + '. Tests one part at a time.', '// Arduino IDE: choose your board, ESP32 core 3.1 or newer. Serial Monitor: 115200.', '// Change STEP, upload, look. Go on only when the step works. Moving parts come last.', '//'];
+    const L = ['// Made by RobotReady for ' + RR.BOARDS[d.board].name + '. Tests one part at a time.', '// Arduino IDE: choose your board, ESP32 core 3.1 or newer. Serial Monitor: 115200.', '// Before you plug in USB: take the supply\'s + wire off the board\'s 5V pin (one power source at a time).', '// Change STEP, upload, look. Go on only when the step works. Moving parts come last.', '//'];
     if (d.board !== 'esp32') L.splice(2, 0, '// Nothing in the Monitor? Tools > USB CDC On Boot > Enabled, then upload again.');
     steps.forEach((s, i) => L.push('//   ' + (i + 1) + '  ' + s.name + ': ' + s.say));
     L.push('', '#define STEP 1', '');

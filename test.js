@@ -4,7 +4,8 @@ const mk = (o) => { const d = Object.assign({ board: 's3', power: 'a4', motorsFr
 const ids = d => R.check(d).notes.map(n => n.id);
 // a real robot's wires (ESP32-S3 with screen, microphone, speaker, button) pass clean
 const real = mk({ power: 'a2', parts: [{ id: 'oled', n: 1 }, { id: 'mic', n: 1 }, { id: 'amp', n: 1 }, { id: 'button', n: 1 }], pins: { '0.0.sda': 8, '0.0.scl': 9, '1.0.sck': 4, '1.0.ws': 5, '1.0.sd': 6, '2.0.bclk': 15, '2.0.lrc': 16, '2.0.din': 7, '3.0.pin': 10 } });
-assert.deepEqual(ids(real), []);
+assert.deepEqual(ids(real), ['twopower']);
+assert(!ids(mk({ power: 'usb', parts: [{ id: 'button', n: 1 }] })).includes('twopower'));
 // each mistake is caught
 const one = (id, role, pin, more) => ids(mk(Object.assign({ parts: [{ id, n: 1 }], pins: { ['0.0.' + role]: pin } }, more)));
 const E = { board: 'esp32' };
