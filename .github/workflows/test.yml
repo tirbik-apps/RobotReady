@@ -10,7 +10,7 @@ jobs:
       - run: node test.js
       - run: node run-test.js
       - run: node net-test.js
-      - run: sudo apt-get update && sudo apt-get install -y g++-multilib && node cpp-compare.js 150 ${{ github.run_number }} && node cpp-compare.js 100 ${{ github.run_number }} new
+      - run: sudo apt-get update && sudo apt-get install -y g++-multilib && node cpp-compare.js 150 13 && node cpp-compare.js 150 ${{ github.run_number }} && node cpp-compare.js 100 ${{ github.run_number }} new
       - run: npm i --no-save playwright-core && node browser-test.js && node live-test.js && PW=playwright-core node lib-test.js
   # the test programs the page writes, compiled with the real ESP32 compiler
   compile:
