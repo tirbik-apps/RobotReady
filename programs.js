@@ -29,7 +29,8 @@ rainbow:[[{id:'led',n:8}],`#include <Adafruit_NeoPixel.h>
 Adafruit_NeoPixel strip(N, @data, NEO_GRB + NEO_KHZ800);
 uint32_t Wheel(byte p) { p = 255 - p; if (p < 85) return strip.Color(255 - p * 3, 0, p * 3); if (p < 170) { p -= 85; return strip.Color(0, p * 3, 255 - p * 3); } p -= 170; return strip.Color(p * 3, 255 - p * 3, 0); }
 void setup() { strip.begin(); strip.setBrightness(50); strip.show(); }
-void loop() { static uint8_t j = 0; for (uint16_t i = 0; i < strip.numPixels(); i++) strip.setPixelColor(i, Wheel((i * 256 / N + j) & 255)); strip.show(); j++; delay(20); }`],
+void loop() {
+  static uint8_t j = 0; for (uint16_t i = 0; i < strip.numPixels(); i++) strip.setPixelColor(i, Wheel((i * 256 / N + j) & 255)); strip.show(); j++; delay(20); }`],
 pid:[['mpu'],`#include <Wire.h>
 const int MPU = 0x68; int16_t ax, ay, az; float kp = 2.0, ki = 0.1, kd = 0.5, sum = 0, last = 0;
 void setup() { Serial.begin(115200); Wire.begin(@sda, @scl); Wire.beginTransmission(MPU); Wire.write(0x6B); Wire.write(0); Wire.endTransmission(true); }
@@ -224,7 +225,8 @@ class Base{public:virtual void go()=0;virtual ~Base(){}};class A:public Base{pub
 namespace foo{int z=4;int f(){return z;}}
 using namespace foo; constexpr int NN=4; auto lam=[](int a,int b)->int{return a*b;};
 void setup(){Serial.begin(115200);P a,b;a.x=1;b.x=2;P c=a+b;Serial.println(c.x);Base*q=new A();q->go();delete q;Serial.println(foo::f());Serial.println(lam(3,4));Serial.printf("%5.2f %s %d\\n",3.14159,"x",5);int arr[2][3]={{1,2,3},{4,5,6}};Serial.println(arr[1][2]);do{}while(false);Serial.println("end");}
-void loop(){static int n=0;n++;delay(10);}`],
+void loop(){
+  static int n=0;n++;delay(10);}`],
 tft:[['tft13'],`#include <Adafruit_GFX.h>
 #include <Adafruit_ST7789.h>
 #include <SPI.h>
@@ -241,7 +243,8 @@ fast:[[{id:'led',n:8}],`#include <FastLED.h>
 #define NUM_LEDS 8
 CRGB leds[NUM_LEDS]; uint8_t hue = 0;
 void setup() { Serial.begin(115200); FastLED.addLeds<WS2812B, LED_PIN, GRB>(leds, NUM_LEDS).setCorrection(TypicalLEDStrip); FastLED.setBrightness(128); fill_solid(leds, NUM_LEDS, CRGB::Blue); leds[0] = CRGB::Red; leds[1] = CRGB(0, 255, 0); leds[2] = CHSV(0, 255, 255); leds[3] = 0xFF8800; FastLED.show(); Serial.println(leds[0].r); }
-void loop() { EVERY_N_MILLISECONDS(100) { hue++; } if (hue > 5) { fill_rainbow(leds, NUM_LEDS, hue, 7); leds[beatsin8(20, 0, 7)] += CHSV(hue, 200, 255); fadeToBlackBy(leds, NUM_LEDS, 20); FastLED.show(); } delay(10); }`],
+void loop() {
+  EVERY_N_MILLISECONDS(100) { hue++; } if (hue > 5) { fill_rainbow(leds, NUM_LEDS, hue, 7); leds[beatsin8(20, 0, 7)] += CHSV(hue, 200, 255); fadeToBlackBy(leds, NUM_LEDS, 20); FastLED.show(); } delay(10); }`],
 mix:[['stepper','clock','bme280','bh1750'],`#include <AccelStepper.h>
 #include <RTClib.h>
 #include <TinyGPSPlus.h>

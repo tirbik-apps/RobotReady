@@ -59,4 +59,6 @@ Safe ids:
 
 The page leaves out what it does not know, so ask the person to compare its list of parts with yours. Say plainly that you did not check the robot yourself. The page is the check.
 
+Start a new line after `void loop() {` and `void setup() {`: the Arduino IDE refuses the function when `static` (or FastLED's `EVERY_N_...`) stands in that same line.
+
 Bluetooth LE: `BLEDevice.h` exists only up to version 3.3.13 of the ESP32 boards package. Version 4.0.0 (November 2026) has a different BLE library, which this checker does not know. Say so when a program needs BLE.
