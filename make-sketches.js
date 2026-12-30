@@ -9,6 +9,15 @@ for (const board of Object.keys(R.BOARDS)) for (const set of Object.keys(SETS)) 
   if (!x) throw Error(board + ' ' + set + ': no free pin');
   const name = board + '_' + set, dir = path.join(out, board, name); fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, name + '.ino'), x.code); // every step is compiled, whichever STEP is chosen
 }
+// The sizes the page (cc.js) reckons with, asked of the real compiler for each chip: it does not compile when one is wrong.
+const SIZES = `struct Loose { uint8_t a; int b; uint8_t c; double d; }; struct Late { char a; int64_t b; char c; }; struct Small { uint8_t a; int16_t b; uint8_t c; }; struct Bool { bool a; float b; bool c; };
+static_assert(sizeof(Loose) == 24 && sizeof(Late) == 24 && sizeof(Small) == 6 && sizeof(Bool) == 12, "struct");
+static_assert(sizeof(int) == 4 && sizeof(long) == 4 && sizeof(size_t) == 4 && sizeof(void*) == 4 && sizeof(double) == 8 && sizeof(long long) == 8, "numbers");
+static_assert((char)200 > 0, "char has no sign");
+void setup() {}
+void loop() {}
+`;
+for (const board of Object.keys(R.BOARDS)) { const name = board + '_sizes', dir = path.join(out, board, name); fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, name + '.ino'), SIZES); }
 // The page says it understands these programs like the real compiler does: so the real one must take them too (only those that need no extra library).
 const P = require('./programs.js'), /* not ble: BLEDevice.h is gone since core 4 */ CORE = ['blink', 'irq', 'klass', 'strings', 'ticker', 'webserver', 'eeprom', 'tb', 'vec', 'task', 'sleep', 'misc', 'inherit', 'fsm', 'espnow', 'sscan', 'remote', 'menu', 'files', 'udp', 'bits', 'funcs', 'cam'].concat(process.argv[3] === 'libs' ? ['async', 'fast', 'mix', 'tft'] : []);
 for (const k of CORE) {
