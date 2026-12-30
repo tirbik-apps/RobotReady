@@ -7,7 +7,7 @@
   // the list: text -> [{name, own, version, kb, heads, other}] with a way from header to libraries
   function index(text) {
     const all = [], by = new Map(), names = new Map();
-    for (const row of text.split('\n')) { if (!row) continue; const [name, own, version, kb, h = '', other = '', zip = ''] = row.split('\t'), l = { name, own, version, kb: +kb, heads: h === '*' ? [name + '.h'] : h ? h.split(',') : [], other: !!other, zip }; all.push(l); names.set(name.toLowerCase(), l); for (const x of l.heads) { const k = x.toLowerCase(); if (!by.has(k)) by.set(k, []); by.get(k).push(l); } }
+    for (const row of text.split(/\r?\n/)) { if (!row) continue; const [name, own, version, kb, h = '', other = '', zip = ''] = row.split('\t'), l = { name, own, version, kb: +kb, heads: h === '*' ? [name + '.h'] : h ? h.split(',') : [], other: !!other, zip }; all.push(l); names.set(name.toLowerCase(), l); for (const x of l.heads) { const k = x.toLowerCase(); if (!by.has(k)) by.set(k, []); by.get(k).push(l); } }
     // Several bring the same header: the one made for the ESP32 whose name fits best, then the well known makers, then the shorter name
     const rank = (l, head) => (l.other ? 0 : 8) + (plain(l.name) === plain(head) ? 6 : 0) + (/^(arduino-libraries|adafruit|sparkfun|bblanchon|madhephaestus|knolleary)$/i.test(l.own) ? 3 : 0) - l.name.length / 100;
     return { all, named: n => names.get(String(n).toLowerCase()), find: head => (by.get(head.toLowerCase()) || []).slice().sort((a, b) => rank(b, head) - rank(a, head)),
