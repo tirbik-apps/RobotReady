@@ -8,7 +8,10 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: node test.js
-      - run: npm i --no-save playwright-core && node browser-test.js
+      - run: node run-test.js
+      - run: node net-test.js
+      - run: sudo apt-get update && sudo apt-get install -y g++-multilib && node cpp-compare.js 150 ${{ github.run_number }} && node cpp-compare.js 100 ${{ github.run_number }} new
+      - run: npm i --no-save playwright-core && node browser-test.js && node live-test.js && PW=playwright-core node lib-test.js
   # the test programs the page writes, compiled with the real ESP32 compiler
   compile:
     runs-on: ubuntu-latest
@@ -30,5 +33,6 @@ jobs:
           arduino-cli core install esp32:esp32
           arduino-cli core list
       - run: |
-          node make-sketches.js sketches
+          arduino-cli lib install "ESP Async WebServer" "Async TCP" FastLED AccelStepper RTClib TinyGPSPlus Bounce2 "Adafruit BME280 Library" BH1750 "Adafruit ST7735 and ST7789 Library" WebSockets arduinoFFT NTPClient ESP32Encoder
+          node make-sketches.js sketches libs
           for s in sketches/${{ matrix.board }}/*; do echo "== $s"; arduino-cli compile --warnings default --fqbn ${{ matrix.fqbn }} "$s" || exit 1; done
