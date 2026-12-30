@@ -5,12 +5,14 @@ permissions:
 jobs:
   rules:
     runs-on: ubuntu-latest
+    env:
+      SEED: ${{ github.run_number }}${{ github.run_attempt }} # a new round each time, also when it is run again
     steps:
       - uses: actions/checkout@v5
       - run: node test.js
-      - run: node run-test.js
-      - run: node net-test.js
-      - run: sudo apt-get update && sudo apt-get install -y g++-multilib && node cpp-compare.js 150 13 && node cpp-compare.js 100 14 new && node cpp-compare.js 150 ${{ github.run_number }} && node cpp-compare.js 100 ${{ github.run_number }} new
+      - run: node run-test.js $SEED
+      - run: node net-test.js $SEED
+      - run: sudo apt-get update && sudo apt-get install -y g++-multilib && node cpp-compare.js 150 13 && node cpp-compare.js 100 14 new && node cpp-compare.js 150 $SEED && node cpp-compare.js 100 $SEED new
       - run: npm i --no-save playwright-core && node browser-test.js && node live-test.js && PW=playwright-core node lib-test.js
   # the test programs the page writes, compiled with the real ESP32 compiler
   compile:
